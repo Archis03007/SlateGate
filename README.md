@@ -9,7 +9,9 @@
 [![SSMS](https://img.shields.io/badge/SSMS-21%20%7C%2022-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)](#-requirements)
 [![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](#-building-from-source)
 [![Platform](https://img.shields.io/badge/Windows-x64-0078D6?style=for-the-badge&logo=windows&logoColor=white)](#-requirements)
-[![Version](https://img.shields.io/badge/version-1.2.0-2EA043?style=for-the-badge)](https://github.com/Archis03007/SlateGate/releases)
+[![Latest release](https://img.shields.io/github/v/release/Archis03007/SlateGate?style=for-the-badge&color=2EA043&label=release)](https://github.com/Archis03007/SlateGate/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/Archis03007/SlateGate/release.yml?branch=main&style=for-the-badge&label=build)](https://github.com/Archis03007/SlateGate/actions/workflows/release.yml)
+[![Downloads](https://img.shields.io/github/downloads/Archis03007/SlateGate/total?style=for-the-badge&color=blue)](https://github.com/Archis03007/SlateGate/releases)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-555?style=for-the-badge)](#-privacy--security)
 
 [Features](#-features) ·
@@ -251,7 +253,7 @@ Found a security issue? Please open a private
 | Something isn't working | **Extensions › SlateGate › Open Log Folder** and check today's log. |
 | Suggestions only show keywords | **About SlateGate** shows the last schema loading error. Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> to retry. |
 | Need more detail | Enable **Detailed logging** in Options, then reproduce the problem. |
-| Installer says *already installed* | The version number wasn't bumped — see [Releasing](#releasing). |
+| Installer says *already installed* | You already have that exact version — grab the [latest release](https://github.com/Archis03007/SlateGate/releases/latest). |
 
 ---
 
@@ -306,14 +308,25 @@ flowchart LR
 
 ### Releasing
 
-Bump the version in **both** places, otherwise the installer reports *"already installed"* on PCs with the previous build:
+Releases are fully automated by [GitHub Actions](.github/workflows/release.yml):
 
-1. `Directory.Build.props` → `<SlateGateVersion>`
-2. `src/SlateGate.Ssms/source.extension.vsixmanifest` → `Identity Version`
+```mermaid
+flowchart LR
+    A[git push to main] --> B[Build on windows-latest]
+    B --> C[Stamp version<br/>MAJOR.MINOR.run#]
+    C --> D[SlateGate-Setup.exe<br/>SlateGate.vsix]
+    D --> E[New GitHub Release<br/>marked Latest]
+```
 
-Then run `.\build.ps1` and attach `dist\SlateGate-Setup.exe` and `dist\SlateGate.vsix` to a new
-[GitHub Release](https://github.com/Archis03007/SlateGate/releases/new). Build output is git-ignored —
-binaries belong in Releases, not in the repository.
+- **Every push to `main`** builds and publishes a new release with the setup exe and VSIX attached.
+  Commits that only touch Markdown files, `LICENSE` or `.gitignore` are skipped.
+- **Pull requests** are built (to catch compile errors) but never released.
+- **Version** = `MAJOR.MINOR` from `<SlateGateVersion>` in `Directory.Build.props` + the workflow run number as `PATCH`,
+  so every release is higher than the last and the installer always offers **Update**.
+  To start a new line (e.g. `1.3.x` or `2.0.x`), just change `Directory.Build.props`.
+- You can also trigger a build manually from **Actions › Build & Release › Run workflow**.
+
+Local builds use the version in `Directory.Build.props` as-is; `.\build.ps1 -Version 1.2.50` overrides it.
 
 ---
 
