@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>SlateGate.Setup</RootNamespace>
+    <AssemblyName>SlateGate-Setup</AssemblyName>
+    <ApplicationIcon>$(MSBuildThisFileDirectory)..\..\assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <Product>SlateGate Setup</Product>
+    <Description>Installs SlateGate into SQL Server Management Studio</Description>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The VSIX is produced by SlateGate.Ssms; build that project first (build.ps1 does). -->
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\SlateGate.Ssms\bin\$(Configuration)\SlateGate.vsix" LogicalName="SlateGate.vsix" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\assets\logo.png" LogicalName="logo.png" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <Extern href="stdidcmd.h" />
+  <Extern href="vsshlids.h" />
+
+  <Commands package="guidSlateGatePackage">
+
+    <Menus>
+      <!-- Top-level "SlateGate" menu on the main menu bar. -->
+      <Menu guid="guidSlateGateCmdSet" id="TopMenu" priority="0x700" type="Menu">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_MM_TOOLSADDINS" />
+        <Strings>
+          <ButtonText>SlateGate</ButtonText>
+          <CommandName>SlateGate</CommandName>
+        </Strings>
+      </Menu>
+    </Menus>
+
+    <Groups>
+      <Group guid="guidSlateGateCmdSet" id="TopMenuEditGroup" priority="0x0100">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenu" />
+      </Group>
+      <Group guid="guidSlateGateCmdSet" id="TopMenuToolsGroup" priority="0x0200">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenu" />
+      </Group>
+      <Group guid="guidSlateGateCmdSet" id="TopMenuHelpGroup" priority="0x0300">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenu" />
+      </Group>
+      <!-- Second home for the SlateGate menu: Tools > SlateGate (SSMS 22 can hide the Extensions menu entries). -->
+      <Group guid="guidSlateGateCmdSet" id="ToolsMenuGroup" priority="0x0100">
+        <Parent guid="guidSHLMainMenu" id="IDM_VS_MENU_TOOLS" />
+      </Group>
+      <!-- Group in the results grid right-click menu. -->
+      <Group guid="guidSlateGateCmdSet" id="ResultsGridContextGroup" priority="0x0900">
+        <Parent guid="guidSqlEditorContextMenu" id="SqlResultsGridContextMenu" />
+      </Group>
+      <!-- Group shown in editor context menus. -->
+      <Group guid="guidSlateGateCmdSet" id="ContextGroup" priority="0x0050">
+        <Parent guid="guidSqlEditorContextMenu" id="SqlEditorContextMenu" />
+      </Group>
+    </Groups>
+
+    <Buttons>
+      <Button guid="guidSlateGateCmdSet" id="cmdidFormat" priority="0x0100" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuEditGroup" />
+        <Strings>
+          <ButtonText>&amp;Format SQL</ButtonText>
+          <CommandName>SlateGate.FormatSql</CommandName>
+          <CanonicalName>SlateGate.FormatSql</CanonicalName>
+          <LocCanonicalName>SlateGate.FormatSql</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidExpandStar" priority="0x0110" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuEditGroup" />
+        <Strings>
+          <ButtonText>E&amp;xpand SELECT * at Cursor</ButtonText>
+          <CommandName>SlateGate.ExpandWildcard</CommandName>
+          <CanonicalName>SlateGate.ExpandWildcard</CanonicalName>
+          <LocCanonicalName>SlateGate.ExpandWildcard</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidRefreshCache" priority="0x0120" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuEditGroup" />
+        <Strings>
+          <ButtonText>&amp;Refresh Suggestions</ButtonText>
+          <CommandName>SlateGate.RefreshSuggestions</CommandName>
+          <CanonicalName>SlateGate.RefreshSuggestions</CanonicalName>
+          <LocCanonicalName>SlateGate.RefreshSuggestions</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidResultsGrid" priority="0x0130" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuEditGroup" />
+        <Strings>
+          <ButtonText>Open in SlateGate &amp;Grid (Sort / Filter)</ButtonText>
+          <CommandName>SlateGate.ResultsGrid</CommandName>
+          <CanonicalName>SlateGate.ResultsGrid</CanonicalName>
+          <LocCanonicalName>SlateGate.ResultsGrid</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidSnippets" priority="0x0100" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuToolsGroup" />
+        <Strings>
+          <ButtonText>&amp;Snippet Manager...</ButtonText>
+          <CommandName>SlateGate.SnippetManager</CommandName>
+          <CanonicalName>SlateGate.SnippetManager</CanonicalName>
+          <LocCanonicalName>SlateGate.SnippetManager</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidOptions" priority="0x0110" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuToolsGroup" />
+        <Strings>
+          <ButtonText>&amp;Options...</ButtonText>
+          <CommandName>SlateGate.Options</CommandName>
+          <CanonicalName>SlateGate.Options</CanonicalName>
+          <LocCanonicalName>SlateGate.Options</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidOpenLog" priority="0x0100" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuHelpGroup" />
+        <Strings>
+          <ButtonText>Open &amp;Log Folder</ButtonText>
+          <CommandName>SlateGate.OpenLogFolder</CommandName>
+          <CanonicalName>SlateGate.OpenLogFolder</CanonicalName>
+          <LocCanonicalName>SlateGate.OpenLogFolder</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidAbout" priority="0x0110" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuHelpGroup" />
+        <Strings>
+          <ButtonText>&amp;About SlateGate</ButtonText>
+          <CommandName>SlateGate.About</CommandName>
+          <CanonicalName>SlateGate.About</CanonicalName>
+          <LocCanonicalName>SlateGate.About</LocCanonicalName>
+        </Strings>
+      </Button>
+    </Buttons>
+  </Commands>
+
+  <CommandPlacements>
+    <CommandPlacement guid="guidSlateGateCmdSet" id="TopMenu" priority="0x0100">
+      <Parent guid="guidSlateGateCmdSet" id="ToolsMenuGroup" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidSlateGateCmdSet" id="cmdidResultsGrid" priority="0x0100">
+      <Parent guid="guidSlateGateCmdSet" id="ResultsGridContextGroup" />
+    </CommandPlacement>
+    <!-- Format SQL in the SQL editor right-click menu. -->
+    <CommandPlacement guid="guidSlateGateCmdSet" id="cmdidFormat" priority="0x0100">
+      <Parent guid="guidSlateGateCmdSet" id="ContextGroup" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidSlateGateCmdSet" id="cmdidExpandStar" priority="0x0110">
+      <Parent guid="guidSlateGateCmdSet" id="ContextGroup" />
+    </CommandPlacement>
+  </CommandPlacements>
+
+  <KeyBindings>
+    <!-- Ctrl+K, Ctrl+Y : Format SQL -->
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidFormat" editor="guidVSStd97" key1="K" mod1="Control" key2="Y" mod2="Control" />
+    <!-- Ctrl+Shift+D : Refresh suggestions cache -->
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidRefreshCache" editor="guidVSStd97" key1="D" mod1="Control Shift" />
+    <!-- Ctrl+B, Ctrl+W : expand wildcard -->
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidExpandStar" editor="guidVSStd97" key1="B" mod1="Control" key2="W" mod2="Control" />
+    <!-- Ctrl+Shift+G : open the current result set in SlateGate Grid -->
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidResultsGrid" editor="guidVSStd97" key1="G" mod1="Control Shift" />
+  </KeyBindings>
+
+  <Symbols>
+    <GuidSymbol name="guidSlateGatePackage" value="{7d3a5c1e-9b42-4f6a-8e15-2c6b0a94d7f1}" />
+
+    <GuidSymbol name="guidSlateGateCmdSet" value="{3f8e2b7a-5c19-4d83-a6f4-91e0b7c2d5a8}">
+      <IDSymbol name="TopMenu" value="0x1000" />
+      <IDSymbol name="TopMenuEditGroup" value="0x1010" />
+      <IDSymbol name="TopMenuToolsGroup" value="0x1020" />
+      <IDSymbol name="TopMenuHelpGroup" value="0x1030" />
+      <IDSymbol name="ContextGroup" value="0x1040" />
+      <IDSymbol name="ToolsMenuGroup" value="0x1050" />
+      <IDSymbol name="ResultsGridContextGroup" value="0x1060" />
+      <IDSymbol name="cmdidFormat" value="0x0100" />
+      <IDSymbol name="cmdidRefreshCache" value="0x0101" />
+      <IDSymbol name="cmdidSnippets" value="0x0102" />
+      <IDSymbol name="cmdidOptions" value="0x0103" />
+      <IDSymbol name="cmdidOpenLog" value="0x0104" />
+      <IDSymbol name="cmdidAbout" value="0x0105" />
+      <IDSymbol name="cmdidExpandStar" value="0x0106" />
+      <IDSymbol name="cmdidResultsGrid" value="0x0107" />
+    </GuidSymbol>
+
+    <!-- SSMS query editor context menu. -->
+    <GuidSymbol name="guidSqlEditorContextMenu" value="{33F13AC3-80BB-4ECB-85BC-225435603A5E}">
+      <IDSymbol name="SqlEditorContextMenu" value="0x0050" />
+      <IDSymbol name="SqlResultsGridContextMenu" value="0x0070" />
+    </GuidSymbol>
+  </Symbols>
+</CommandTable>

@@ -1,0 +1,95 @@
+# ──────────────────────────────────────────────────────────────
+#  SlateGate – .gitignore
+# ──────────────────────────────────────────────────────────────
+
+# ── Build output ──────────────────────────────────────────────
+# bin/obj contain absolute local paths (incl. your Windows user
+# name and NuGet cache paths) – never commit them.
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]64/
+[Ll]og/
+[Ll]ogs/
+
+# Packaged release artifacts – publish these via GitHub Releases
+# instead of committing binaries to the repo.
+dist/
+*.vsix
+*.exe
+*.dll
+*.pdb
+*.msi
+*.zip
+
+# ── Visual Studio / Rider / VS Code ───────────────────────────
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+*.rsuser
+*.DotSettings.user
+launchSettings.json
+
+# ── NuGet ─────────────────────────────────────────────────────
+*.nupkg
+*.snupkg
+packages/
+!**/packages/build/
+project.lock.json
+project.fragment.lock.json
+nuget.config.user
+
+# ── MSBuild / VSIX intermediates ──────────────────────────────
+*.binlog
+*.tlog
+*.cache
+*.cto
+*.pkgdef
+*.ctmenu
+_EmptyResource.resources*
+*.Up2Date
+msbuild.log
+msbuild.err
+msbuild.wrn
+
+# ── Tests & coverage ──────────────────────────────────────────
+TestResults/
+[Tt]est[Rr]esult*/
+*.trx
+coverage*.json
+coverage*.xml
+*.coverage
+*.coveragexml
+
+# ── Secrets & local configuration (never commit) ──────────────
+.env
+.env.*
+*.pfx
+*.snk
+*.p12
+*.pem
+*.key
+secrets.json
+appsettings.*.local.json
+*.publishsettings
+
+# ── Runtime data SlateGate writes (if copied into the repo) ───
+slategate-*.log
+
+# ── OS junk ───────────────────────────────────────────────────
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+*.tmp
+*.bak
+*~
