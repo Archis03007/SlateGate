@@ -50,7 +50,7 @@ namespace SlateGate.Core.Updates
         /// <summary>The newer version, unless the user chose to skip it.</summary>
         public Version Offered { get { lock (_gate) { var v = Available; return v != null && !v.Equals(_skipped) ? v : null; } } }
 
-        /// <summary>The bar appears at most once a day.</summary>
+        /// <summary>The bar appears at most once a day. The menu entry stays visible in between.</summary>
         public bool ShouldShowBar { get { lock (_gate) return Offered != null && Passed(_shown, Interval); } }
 
         public bool IsDue { get { lock (_gate) return Passed(_checked, Interval) && Passed(_failed, RetryAfterFailure); } }
