@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
-    <Identity Id="SlateGate.4e1b9c63-7a25-4f0d-b8e6-0c3d5a7f2b19" Version="1.3.0" Language="en-US" Publisher="Archis03007" />
+    <Identity Id="SlateGate.4e1b9c63-7a25-4f0d-b8e6-0c3d5a7f2b19" Version="1.4.1" Language="en-US" Publisher="Archis03007" />
     <DisplayName>SlateGate</DisplayName>
     <Description xml:space="preserve">Smart T-SQL IntelliSense, join and parameter suggestions, hover details, live warnings, snippets, one-click formatting and results grid tools for SQL Server Management Studio.</Description>
     <Icon>icon.png</Icon>

@@ -33,6 +33,7 @@ Exit codes: 0 success, 1 failed, 2 SSMS is running, 3 SSMS not found.
 | Live warnings | UPDATE / DELETE without WHERE, `= NULL`, unknown columns, joins without a condition. |
 | Go to definition | `F12` |
 | Rename alias | `F2` |
+| Multiple cursors | `Shift+Alt+.` next occurrence, `Shift+Alt+;` all, `Shift+Alt+L` every list item, `Ctrl+Alt+Up / Down` above or below. All keys are in the help window. |
 | Snippets | Type a shortcut (`ssf`, `st100`, `ij`, `btc`, ...) and press `Tab`. Manage them in Extensions > SlateGate > Snippet Manager. |
 | Expand `SELECT *` | Put the cursor on the `*`, press `Ctrl+B, Ctrl+W`. |
 | Grid aggregates | Select two or more cells in the results grid. Sum, Avg, Min, Max, Count, Distinct and Nulls appear in the SSMS status bar (bottom left). |

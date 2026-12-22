@@ -11,7 +11,7 @@ namespace SlateGate.Core.Help
     /// <summary>Everything shown in Help &amp; Shortcuts. Add an entry here when adding a feature.</summary>
     public static class HelpContent
     {
-        private const string Keys = "Shortcuts", Write = "Suggestions while you type", Fill = "Fill-ins", Read = "Understand your code", Results = "Results grid", Tips = "Good to know";
+        private const string Keys = "Shortcuts", Write = "Suggestions while you type", Fill = "Fill-ins", Read = "Understand your code", Cursors = "Multiple cursors", Results = "Results grid", Tips = "Good to know";
 
         public static readonly IList<HelpItem> Items = new List<HelpItem>
         {
@@ -46,6 +46,16 @@ namespace SlateGate.Core.Help
             new HelpItem(Read, "Hover cards", "point at a name", "Type, keys, indexes, row count and description of a table, column, procedure, function or variable."),
             new HelpItem(Read, "Live warnings", "green underline", "UPDATE or DELETE without WHERE, comparisons with NULL, unknown columns, and joins without a condition."),
             new HelpItem(Read, "Knows your script", "", "Temp tables (also from SELECT INTO), table variables, CTEs, synonyms, and inserted / deleted in triggers and OUTPUT."),
+
+            new HelpItem(Cursors, "Add the next occurrence", "Shift+Alt+.", "The first press selects the word, every further press adds the next place. Whole names only: Id does not match OrderId, and strings and comments are skipped."),
+            new HelpItem(Cursors, "Skip one / remove the last", "Shift+Alt+/  and  Shift+Alt+,", "Skip leaves out the place added last and takes the next one. Remove takes the last cursor away."),
+            new HelpItem(Cursors, "All occurrences", "Shift+Alt+;", "Everywhere in this statement. Press again for the whole script. On a table alias, only the uses of that alias."),
+            new HelpItem(Cursors, "Every list item", "Shift+Alt+L", "Selects each SELECT column, IN value, SET assignment or function argument. In VALUES, press again for the same column in every row."),
+            new HelpItem(Cursors, "Cursor above / below", "Ctrl+Alt+Up / Down", "Adds a cursor on the next line, in the same column."),
+            new HelpItem(Cursors, "Grow or shrink the selection", "Ctrl+Shift+Alt+Right / Left", "By one whole name at every cursor, so lines with names of different length stay in step. The opposite key takes one step back."),
+            new HelpItem(Cursors, "Cursors at line ends", "Shift+Alt+I", "Select some lines first. Blank lines are skipped."),
+            new HelpItem(Cursors, "Insert numbers", "Shift+Alt+N", "Writes 1, 2, 3 ... at the cursors. Selected numbers set the start and step: 10 and 20 continue with 30."),
+            new HelpItem(Cursors, "Type everywhere", "", "Typing, copy and paste, and accepting a suggestion work at every cursor. Esc returns to one cursor."),
 
             new HelpItem(Results, "Quick totals", "select cells", "Sum, average, minimum, maximum and count of the selected cells appear in the status bar."),
             new HelpItem(Results, "SlateGate Grid", "Ctrl+Shift+G", "Click a header to sort, use its arrow button to filter, Ctrl+F to search. Export to CSV or copy as an IN (...) list."),

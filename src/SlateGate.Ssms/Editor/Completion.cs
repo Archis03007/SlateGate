@@ -248,11 +248,29 @@ namespace SlateGate.Ssms.Editor
             return group == VSConstants.GUID_VSStandardCommandSet97 && id == (uint)VSConstants.VSStd97CmdID.GotoDefn;
         }
 
+        /// <summary>SlateGate's version of the editor's own multiple cursor commands, which do not know SQL. Null for any other command.</summary>
+        private static Action<IWpfTextView> MultiCursorCommand(Guid group, uint id)
+        {
+            if (group != EditorCommandSet) return null;
+            switch (id)
+            {
+                case 4: return MultiCursorCommands.AddNext;         // InsertNextMatchingCaret
+                case 5: return MultiCursorCommands.AddAll;          // InsertCaretsAtAllMatching
+                case 24: return MultiCursorCommands.RemoveLast;     // RemoveLastSecondaryCaret
+                case 25: return MultiCursorCommands.SkipNext;       // MoveLastCaretDown
+                case 84: return MultiCursorCommands.ExtendRight;    // MoveToNextSubWordExtend
+                case 85: return MultiCursorCommands.ExtendLeft;     // MoveToPreviousSubWordExtend
+                default: return null;
+            }
+        }
+
+        private static readonly Guid EditorCommandSet = new Guid("160961B3-909D-4B28-9353-A1BEF587B4A6");
+
         private bool HasSession { get { return _session != null && !_session.IsDismissed; } }
 
         public int QueryStatus(ref Guid pguidCmdGroup, uint cCmds, OLECMD[] prgCmds, IntPtr pCmdText)
         {
-            if (cCmds == 1 && prgCmds != null && IsGoToDefinition(pguidCmdGroup, prgCmds[0].cmdID))
+            if (cCmds == 1 && prgCmds != null && (IsGoToDefinition(pguidCmdGroup, prgCmds[0].cmdID) || MultiCursorCommand(pguidCmdGroup, prgCmds[0].cmdID) != null))
             {
                 prgCmds[0].cmdf = (uint)(OLECMDF.OLECMDF_SUPPORTED | OLECMDF.OLECMDF_ENABLED);
                 return VSConstants.S_OK;
@@ -267,6 +285,12 @@ namespace SlateGate.Ssms.Editor
             if (IsGoToDefinition(pguidCmdGroup, nCmdID))
             {
                 try { EditorCommands.GoToDefinition(); } catch (Exception ex) { Log.Error("Go to definition failed", ex); }
+                return VSConstants.S_OK;
+            }
+            var multi = MultiCursorCommand(pguidCmdGroup, nCmdID);
+            if (multi != null && SsmsBridge.IsSql(_view))
+            {
+                try { multi(_view); } catch (Exception ex) { Log.Error("Multiple cursors failed", ex); }
                 return VSConstants.S_OK;
             }
             if (pguidCmdGroup != VSConstants.VSStd2K || VsShellUtilities.IsInAutomationFunction(ServiceProvider.GlobalProvider))
@@ -301,6 +325,7 @@ namespace SlateGate.Ssms.Editor
                     case VSConstants.VSStd2KCmdID.CANCEL:
                         if (HasSession) { _session.Dismiss(); return VSConstants.S_OK; }
                         if (_signature != null) { _signature.Dismiss(); return VSConstants.S_OK; }
+                        if (MultiCursorCommands.HasMany(_view)) { _view.GetMultiSelectionBroker().ClearSecondarySelections(); return VSConstants.S_OK; }
                         break;
 
                     case VSConstants.VSStd2KCmdID.COMPLETEWORD:
@@ -325,21 +350,25 @@ namespace SlateGate.Ssms.Editor
             }
 
             // Remember where the word ends before the separator goes in, so it can be re-cased afterwards.
-            ITrackingPoint wordEnd = null;
+            List<ITrackingPoint> wordEnds = null;
             char separator = ch;
             try
             {
                 if (cmd == VSConstants.VSStd2KCmdID.RETURN) separator = '\n';
                 else if (cmd == VSConstants.VSStd2KCmdID.TAB) separator = '\t';
                 bool sepCmd = (cmd == VSConstants.VSStd2KCmdID.TYPECHAR && ch != '\0') || cmd == VSConstants.VSStd2KCmdID.RETURN || cmd == VSConstants.VSStd2KCmdID.TAB;
-                if (sepCmd && settings.AutoCaseKeywords && _view.Selection.IsEmpty && SsmsBridge.IsSql(_view))
-                    wordEnd = _view.TextSnapshot.CreateTrackingPoint(_view.Caret.Position.BufferPosition.Position, PointTrackingMode.Negative);
+                if (sepCmd && settings.AutoCaseKeywords && SsmsBridge.IsSql(_view))
+                {
+                    var selections = _view.GetMultiSelectionBroker().AllSelections;
+                    if (selections.Count <= 50 && selections.All(s => s.IsEmpty))
+                        wordEnds = selections.Select(s => _view.TextSnapshot.CreateTrackingPoint(s.InsertionPoint.Position.Position, PointTrackingMode.Negative)).ToList();
+                }
             }
-            catch { wordEnd = null; }
+            catch { wordEnds = null; }
 
             int hr = Next.Exec(ref pguidCmdGroup, nCmdID, nCmdexecopt, pvaIn, pvaOut);
 
-            if (wordEnd != null) FixKeywordCase(wordEnd, separator);
+            if (wordEnds != null) foreach (var end in wordEnds) FixKeywordCase(end, separator);
 
             try
             {
@@ -498,7 +527,7 @@ namespace SlateGate.Ssms.Editor
 
             var result = CompletionEngine.Complete(new CompletionRequest
             {
-                Text = text, Caret = caret, Metadata = md, Snippets = SnippetStore.Current.All, Settings = settings, Usage = UsageStore.Instance
+                Text = text, Caret = caret, Metadata = md, Snippets = MultiCursorCommands.HasMany(_view) ? new List<Snippet>() : SnippetStore.Current.All, Settings = settings, Usage = UsageStore.Instance
             });
             if (result == null || result.Items.Count == 0) return false;
             if (contextOnly && !result.HasContextItems) return false;
@@ -540,6 +569,13 @@ namespace SlateGate.Ssms.Editor
                 while (after < snap.Length && (snap[after] == ' ' || snap[after] == '\t')) after++;
                 if (after < snap.Length && snap[after] == '(') { text = text.Substring(0, text.Length - 2); caretBack = 0; }
             }
+            if (MultiCursorCommands.HasMany(_view))
+            {
+                var snap = buffer.CurrentSnapshot;
+                var cursors = _view.GetMultiSelectionBroker().AllSelections.Select(s => s.InsertionPoint.Position.Position);
+                MultiCursorCommands.ReplaceAll(_view, Core.Analysis.MultiCursor.ReplaceTyped(snap.GetText(), cursors, span.GetText()), i => text, caretBack);
+                return;
+            }
             buffer.Replace(span, text);
             _view.Caret.MoveTo(new SnapshotPoint(buffer.CurrentSnapshot, span.Start.Position + text.Length - caretBack));
             _view.Caret.EnsureVisible();
@@ -548,7 +584,7 @@ namespace SlateGate.Ssms.Editor
 
         private bool TryExpandSnippetAtCaret()
         {
-            if (!_view.Selection.IsEmpty || !SsmsBridge.IsSql(_view)) return false;
+            if (!_view.Selection.IsEmpty || !SsmsBridge.IsSql(_view) || MultiCursorCommands.HasMany(_view)) return false;
             var snapshot = _view.TextSnapshot;
             int caret = _view.Caret.Position.BufferPosition.Position;
             if (caret < snapshot.Length && (char.IsLetterOrDigit(snapshot[caret]) || snapshot[caret] == '_')) return false;

@@ -20,10 +20,9 @@ namespace SlateGate.Core.Completion
 
         private static readonly HashSet<string> SelectListEnd = new HashSet<string> { "FROM", "INTO", "WHERE", "GROUP", "HAVING", "ORDER", "UNION", "EXCEPT", "INTERSECT", "FOR", "OPTION" };
 
-        /// <summary>The columns of the SELECT at the given token.</summary>
-        internal static List<SelectItem> SelectList(List<Token> sig, int select, int end)
+        /// <summary>First token of the column list, after DISTINCT and TOP.</summary>
+        internal static int SelectListStart(List<Token> sig, int select, int end)
         {
-            var list = new List<SelectItem>();
             int k = select + 1;
             while (k < end && (sig[k].Is("DISTINCT") || sig[k].Is("ALL"))) k++;
             if (k < end && sig[k].Is("TOP"))
@@ -33,6 +32,14 @@ namespace SlateGate.Core.Completion
                 if (k < end && sig[k].Is("PERCENT")) k++;
                 if (k + 1 < end && sig[k].Is("WITH") && sig[k + 1].Is("TIES")) k += 2;
             }
+            return k;
+        }
+
+        /// <summary>The columns of the SELECT at the given token.</summary>
+        internal static List<SelectItem> SelectList(List<Token> sig, int select, int end)
+        {
+            var list = new List<SelectItem>();
+            int k = SelectListStart(sig, select, end);
             int start = k, depth = 0;
             for (; k <= end; k++)
             {

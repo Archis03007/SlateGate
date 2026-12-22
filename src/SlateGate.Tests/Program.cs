@@ -360,6 +360,85 @@ namespace SlateGate.Tests
             Equal("SELECT o.Id FROM Orders o; SELECT z.Id FROM Orders z", rename("SELECT o.Id FROM Orders o; SELECT |o.Id FROM Orders o", "z"), "only this statement");
         }
 
+        private static void Test_MultiCursor()
+        {
+            // | marks the cursor; the result shows each selection in <>, and < > with nothing in it is a plain cursor.
+            Func<string, IEnumerable<TextRange>, string> mark = (text, ranges) =>
+            {
+                foreach (var r in ranges.OrderByDescending(r => r.Start)) text = text.Insert(r.End, ">").Insert(r.Start, "<");
+                return text;
+            };
+            Func<string, Func<string, int, IEnumerable<TextRange>>, string> at = (sql, f) => { int p = sql.IndexOf('|'); string t = sql.Remove(p, 1); return mark(t, f(t, p)); };
+            Func<string, string> all = sql => at(sql, (t, p) => MultiCursor.Occurrences(t, new TextRange(p, 0)));
+            Func<string, string> here = sql => at(sql, (t, p) => MultiCursor.InStatement(t, new TextRange(p, 0)));
+            Func<string, string> items = sql => at(sql, (t, p) => { int c; return MultiCursor.ListItems(t, p, out c); });
+            Func<string, string> column = sql => at(sql, (t, p) => MultiCursor.SameColumnInRows(t, p));
+
+            Equal("SELECT <Id>, OrderId, [<Id>] FROM x -- Id\nWHERE a = 'Id' AND <id> = 1", all("SELECT I|d, OrderId, [Id] FROM x -- Id\nWHERE a = 'Id' AND id = 1"), "whole names in code only");
+            Equal("SELECT <Id> FROM a WHERE <Id> = 1; SELECT Id FROM b", here("SELECT Id| FROM a WHERE Id = 1; SELECT Id FROM b"), "this statement");
+            Equal("SELECT <o>.o FROM Orders <o> WHERE EXISTS (SELECT 1 FROM Customers o WHERE o.Id = 1)", here("SELECT |o.o FROM Orders o WHERE EXISTS (SELECT 1 FROM Customers o WHERE o.Id = 1)"), "an alias, not a column or inner alias");
+            Equal("SET <@a> = <@a> + @ab", all("SET @a| = @a + @ab"), "variables");
+            string plain = "x = 'ab-ab' -- ab-";
+            Equal("x = '<ab->ab' -- <ab->", mark(plain, MultiCursor.Occurrences(plain, new TextRange(5, 3))), "other selections are plain text");
+
+            var occ = MultiCursor.Occurrences("a b a b a", new TextRange(4, 1));
+            var chosen = new List<TextRange> { new TextRange(4, 1) };
+            var next = MultiCursor.Next(occ, chosen, 5);
+            Is(next.Value.Start == 8, "next one below");
+            chosen.Add(next.Value);
+            Is(MultiCursor.Next(occ, chosen, 9).Value.Start == 0, "continues at the top");
+            chosen.Add(new TextRange(0, 1));
+            Is(MultiCursor.Next(occ, chosen, 1) == null, "stops when all are selected");
+
+            Equal("SELECT TOP (5) <a.Id>, <SUM(x, y) AS s>, <b> FROM t, u", items("SELECT TOP (5) a.Id, SUM(x, y) AS s, b| FROM t, u"), "SELECT list");
+            Equal("SELECT a, COALESCE(<b>, <c>) FROM t", items("SELECT a, COALESCE(b|, c) FROM t"), "function arguments");
+            Equal("SELECT <a>, <MAX(b)> FROM t", items("SELECT a, MAX(b|) FROM t"), "one argument: the list around it");
+            Equal("UPDATE t SET <a = 1>, <b = 2> WHERE c = 3", items("UPDATE t SET a = |1, b = 2 WHERE c = 3"), "SET");
+            Equal("SELECT 1 FROM t WHERE x IN (<1>, <2>, <3>)", items("SELECT 1 FROM t WHERE x IN (1, 2|, 3)"), "IN");
+            Equal("INSERT INTO t (<a>, <b>) VALUES (1, 2)", items("INSERT INTO t (a, |b) VALUES (1, 2)"), "INSERT columns");
+            Equal("SELECT x FROM t GROUP BY <a>, <b> ORDER BY c, d", items("SELECT x FROM t GROUP BY a, b| ORDER BY c, d"), "GROUP BY");
+            Equal("SELECT a, b FROM t WHERE c = 1", items("SELECT a, b FROM t WHERE c| = 1"), "no list here");
+            Equal("INSERT INTO t VALUES (1, <'a'>), (2, <f(3, 4)>), (3, <>)", column("INSERT INTO t VALUES (1, 'a'|), (2, f(3, 4)), (3, )"), "same column in every row");
+            Equal("INSERT INTO t VALUES (1, 2)", column("INSERT INTO t VALUES (1|, 2)"), "one row only");
+
+            // The case from a real script: names with a different number of parts must stay in step.
+            string l1 = "SELECT * FROM mstr.head_count_requisition AS hcr", l2 = "SELECT * FROM mstr.head_count_requisition_history AS hcrh", two = l1 + "\r\n" + l2;
+            var grow = new List<KeyValuePair<int, int>> { new KeyValuePair<int, int>(14, 14), new KeyValuePair<int, int>(l1.Length + 16, l1.Length + 16) };
+            Func<string> shown = () => string.Join(" | ", grow.Select(g => two.Substring(Math.Min(g.Key, g.Value), Math.Abs(g.Value - g.Key))));
+            var steps = new[] { "mstr | mstr", "mstr.head_count_requisition | mstr.head_count_requisition_history", "mstr.head_count_requisition AS | mstr.head_count_requisition_history AS",
+                "mstr.head_count_requisition AS hcr | mstr.head_count_requisition_history AS hcrh" };
+            foreach (string step in steps) { grow = MultiCursor.Extend(two, grow, true); Equal(step, shown(), "grow right"); }
+            grow = MultiCursor.Extend(two, grow, true);
+            Equal(steps[3], shown(), "stays on its line");
+            for (int i = 2; i >= 0; i--) { grow = MultiCursor.Extend(two, grow, false); Equal(steps[i], shown(), "left undoes right"); }
+            grow = MultiCursor.Extend(two, grow, false);
+            Equal(" | ", shown(), "back to plain cursors");
+            grow = MultiCursor.Extend(two, grow, false);
+            Equal("FROM  | FROM ", shown(), "then grows to the left");
+            grow = MultiCursor.Extend(two, grow, true);
+            Equal(" | ", shown(), "right undoes left");
+            Func<string, int, bool, string> one = (sql, p, right) => { var g = MultiCursor.Extend(sql, new[] { new KeyValuePair<int, int>(p, p) }, right)[0]; return sql.Substring(Math.Min(g.Key, g.Value), Math.Abs(g.Value - g.Key)); };
+            Equal("b_c", one("a.b_c", 5, false), "left: the name without its dot");
+            Equal("\r\nb", one("a\r\nb", 1, true), "a single cursor crosses lines");
+            Equal(" [x y]", one("a [x y] z", 1, true), "bracketed name");
+            Equal("two", one("'one two three'", 5, true), "words inside a string");
+            Equal("", one("a ", 2, true), "end of the script");
+
+            string lines = "ab  \r\n\r\ncd\r\nef";
+            Equal("ab<>  \r\n\r\ncd<>\r\nef", mark(lines, MultiCursor.LineEnds(lines, TextRange.Between(0, 12))), "line ends, blank lines skipped");
+            string v = "abcdef\r\nab\r\nabcdef";
+            var down = MultiCursor.Vertical(v, new[] { 4 }, false, 4).Value;
+            Is(down.Start == 10, "short line: at its end");
+            Is(MultiCursor.Vertical(v, new[] { 4, 10 }, false, 4).Value.Start == 16, "back to the wanted column");
+            Is(MultiCursor.Vertical(v, new[] { 4 }, true, 4) == null && MultiCursor.Vertical(v, new[] { 14 }, true, 4).Value.Start == 10, "up, and stop at the top");
+            Is(MultiCursor.Vertical("\tx\n    x", new[] { 1 }, false, 4).Value.Start == 7, "tabs count by width");
+
+            Equal("1,2,3", string.Join(",", MultiCursor.Sequence(new[] { "", "", "" })), "numbers");
+            Equal("5,6,7", string.Join(",", MultiCursor.Sequence(new[] { "5", "x", "" })), "from the first number");
+            Equal("10,20,30", string.Join(",", MultiCursor.Sequence(new[] { "10", "20", "0" })), "with a step");
+            Equal("a.<Cu>, b.<cu>, <>", mark("a.Cu, b.cu, ", MultiCursor.ReplaceTyped("a.Cu, b.cu, ", new[] { 4, 10, 12 }, "cu")), "accepting at every cursor");
+        }
+
         private static void Test_Help()
         {
             Is(HelpContent.Items.All(i => i.Title.Length > 0 && i.Text.Length > 0), "every entry has text");
@@ -387,6 +466,14 @@ namespace SlateGate.Tests
                         List<string> lines;
                         if (sym != null) Symbols.Describe(sym, out lines);
                         AliasRenamer.Find(t, i);
+                        int item;
+                        MultiCursor.ListItems(t, i, out item);
+                        MultiCursor.SameColumnInRows(t, i);
+                        MultiCursor.InStatement(t, new TextRange(i, 0));
+                        MultiCursor.LineEnds(t, new TextRange(0, i));
+                        MultiCursor.Extend(t, new[] { new KeyValuePair<int, int>(i, i) }, true);
+                        MultiCursor.Extend(t, new[] { new KeyValuePair<int, int>(i, i), new KeyValuePair<int, int>(0, i) }, false);
+                        MultiCursor.Vertical(t, new[] { i }, true, 4);
                     }
                     Linter.Check(cutOff, Md, i);
                 }

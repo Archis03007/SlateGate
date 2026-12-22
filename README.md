@@ -18,6 +18,7 @@
 [Install](#-installation) ·
 [Shortcuts](#%EF%B8%8F-keyboard-shortcuts) ·
 [Suggestions](#-smart-suggestions) ·
+[Multiple cursors](#-multiple-cursors) ·
 [Snippets](#-snippets) ·
 [Grid](#-slategate-grid) ·
 [Settings](#%EF%B8%8F-settings) ·
@@ -180,6 +181,8 @@ See them any time in SSMS: **Extensions › SlateGate › Help and Shortcuts**.
 | Expand `SELECT *` into columns | <kbd>Ctrl</kbd>+<kbd>B</kbd>, <kbd>Ctrl</kbd>+<kbd>W</kbd> |
 | Go to definition | <kbd>F12</kbd> |
 | Rename alias | <kbd>F2</kbd> |
+| Multiple cursors: next / all occurrences | <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>.</kbd> / <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>;</kbd> |
+| Multiple cursors: every list item | <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>L</kbd> |
 | Refresh schema cache | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> |
 | Open results in SlateGate Grid | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> |
 | Search inside SlateGate Grid | <kbd>Ctrl</kbd>+<kbd>F</kbd> |
@@ -204,6 +207,29 @@ If a key does nothing, another command may be using it. Change it in **Tools ›
 Lists that open by themselves after a space wait for you: <kbd>Tab</kbd> accepts the first item, <kbd>Enter</kbd> still starts a new line.
 
 SlateGate also knows temp tables (including `SELECT … INTO #t`), table variables, CTEs, derived tables, synonyms, and `inserted` / `deleted` in triggers and `OUTPUT`.
+
+---
+
+## 🖱 Multiple cursors
+
+Like VS Code, but it understands SQL: whole names only, strings and comments are skipped, and an alias is not confused with a column of the same name.
+
+| Action | Shortcut |
+|---|---|
+| Select the word, then add the next occurrence | <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>.</kbd> |
+| Skip this one, take the next | <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>/</kbd> |
+| Remove the last cursor | <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>,</kbd> |
+| All occurrences in the statement; again for the whole script | <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>;</kbd> |
+| Every item of a list (`SELECT`, `IN`, `SET`, arguments); again in `VALUES` for the same column in every row | <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>L</kbd> |
+| Add a cursor above / below | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd> |
+| Grow / shrink the selection by one whole name at every cursor | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>→</kbd> / <kbd>←</kbd> |
+| Cursors at the end of the selected lines | <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>I</kbd> |
+| Insert 1, 2, 3… at the cursors (selected numbers set start and step) | <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd> |
+| Back to one cursor | <kbd>Esc</kbd> |
+
+Accepting a suggestion fills it in at **every** cursor. Snippets are the exception: they need a single cursor.
+
+> <kbd>Ctrl</kbd>+<kbd>D</kbd> stays *Results to Grid*, as SSMS users expect. To use it as in VS Code, assign it to `SlateGate.NextOccurrence` in **Tools › Options › Environment › Keyboard**.
 
 ---
 

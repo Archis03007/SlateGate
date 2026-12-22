@@ -18,7 +18,7 @@ using Task = System.Threading.Tasks.Task;
 namespace SlateGate.Ssms
 {
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
-    [InstalledProductRegistration("SlateGate", "T-SQL IntelliSense, snippets, formatting, live warnings and grid tools for SSMS. By Archis03007.", "1.3.0")]
+    [InstalledProductRegistration("SlateGate", "T-SQL IntelliSense, snippets, formatting, live warnings and grid tools for SSMS. By Archis03007.", "1.4.1")]
     [ProvideMenuResource("Menus.ctmenu", 1)]
     [ProvideAutoLoad(Microsoft.VisualStudio.VSConstants.UICONTEXT.NoSolution_string, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideAutoLoad(Microsoft.VisualStudio.VSConstants.UICONTEXT.ShellInitialized_string, PackageAutoLoadFlags.BackgroundLoad)]
@@ -29,7 +29,7 @@ namespace SlateGate.Ssms
         public static readonly Guid CommandSet = new Guid("3f8e2b7a-5c19-4d83-a6f4-91e0b7c2d5a8");
 
         private const int CmdFormat = 0x0100, CmdRefresh = 0x0101, CmdSnippets = 0x0102, CmdOptions = 0x0103, CmdOpenLog = 0x0104, CmdAbout = 0x0105, CmdExpandStar = 0x0106, CmdResultsGrid = 0x0107,
-            CmdGoToDefinition = 0x0108, CmdRenameAlias = 0x0109, CmdHelp = 0x010A;
+            CmdGoToDefinition = 0x0108, CmdRenameAlias = 0x0109, CmdHelp = 0x010A, CmdMultiCursor = 0x0110;
 
         private GridMonitor _gridMonitor;
 
@@ -56,6 +56,17 @@ namespace SlateGate.Ssms
                     Add(mcs, CmdGoToDefinition, EditorCommands.GoToDefinition);
                     Add(mcs, CmdRenameAlias, EditorCommands.RenameAlias);
                     Add(mcs, CmdHelp, HelpWindow.Open);
+                    // Same order as in the .vsct file.
+                    var cursors = new Action<IWpfTextView>[]
+                    {
+                        MultiCursorCommands.AddNext, MultiCursorCommands.SkipNext, MultiCursorCommands.RemoveLast, MultiCursorCommands.AddAll, MultiCursorCommands.ListItems,
+                        MultiCursorCommands.Above, MultiCursorCommands.Below, MultiCursorCommands.LineEnds, MultiCursorCommands.Numbers
+                    };
+                    for (int i = 0; i < cursors.Length; i++)
+                    {
+                        var command = cursors[i];
+                        Add(mcs, CmdMultiCursor + i, () => MultiCursorCommands.Run(command));
+                    }
                 }
                 GridMonitor.GridSeen += HookGridMenu;
                 _gridMonitor = new GridMonitor();
