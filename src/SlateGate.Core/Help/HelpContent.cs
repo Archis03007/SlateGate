@@ -63,7 +63,8 @@ namespace SlateGate.Core.Help
             new HelpItem(Tips, "A shortcut does nothing", "", "Another command may use the same keys. Every feature is also in the SlateGate menu, and keys can be changed in Tools > Options > Environment > Keyboard: search for SlateGate."),
             new HelpItem(Tips, "Suggestions show only keywords", "", "The schema is still loading, or could not be read. About SlateGate shows the last error; Refresh Suggestions tries again."),
             new HelpItem(Tips, "Turn features on or off", "", "SlateGate > Options has a switch for each feature."),
-            new HelpItem(Tips, "Your data stays here", "", "SlateGate only talks to the SQL Server you are connected to. Nothing is sent anywhere else."),
+            new HelpItem(Tips, "Your data stays here", "", "SlateGate only talks to the SQL Server you are connected to. Your SQL, server names and data are never sent anywhere else. Once a day it asks GitHub for the latest version number."),
+            new HelpItem(Tips, "New versions", "", "A bar at the top of SSMS and an entry in the SlateGate menu tell you when one is available. Check for Updates asks right away. Turn the daily check off in Options > Other."),
         };
     }
 }

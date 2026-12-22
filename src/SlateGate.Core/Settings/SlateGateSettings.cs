@@ -32,6 +32,7 @@ namespace SlateGate.Core.Settings
         public bool SignatureHelpEnabled = true;
         public bool HoverInfoEnabled = true;
         public bool LiveWarnings = true;
+        public bool CheckForUpdates = true;  // asks GitHub for the latest version number once a day
         public bool VerboseLog = false;
 
         public static string Folder
@@ -116,6 +117,7 @@ namespace SlateGate.Core.Settings
             SignatureHelpEnabled = Json.Bool(d, "signatureHelpEnabled", SignatureHelpEnabled);
             HoverInfoEnabled = Json.Bool(d, "hoverInfoEnabled", HoverInfoEnabled);
             LiveWarnings = Json.Bool(d, "liveWarnings", LiveWarnings);
+            CheckForUpdates = Json.Bool(d, "checkForUpdates", CheckForUpdates);
             VerboseLog = Json.Bool(d, "verboseLog", VerboseLog);
         }
 
@@ -142,6 +144,7 @@ namespace SlateGate.Core.Settings
                 { "signatureHelpEnabled", SignatureHelpEnabled },
                 { "hoverInfoEnabled", HoverInfoEnabled },
                 { "liveWarnings", LiveWarnings },
+                { "checkForUpdates", CheckForUpdates },
                 { "snippetsEnabled", SnippetsEnabled }, { "gridAggregatesEnabled", GridAggregatesEnabled }, { "verboseLog", VerboseLog }
             };
         }

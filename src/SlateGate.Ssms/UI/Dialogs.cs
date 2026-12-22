@@ -101,6 +101,7 @@ namespace SlateGate.Ssms.UI
             Tab("Other");
             Check("Enable snippets (type a shortcut, press Tab)", _s.SnippetsEnabled, v => _s.SnippetsEnabled = v);
             Check("Show aggregates for selected results grid cells", _s.GridAggregatesEnabled, v => _s.GridAggregatesEnabled = v);
+            Check("Tell me when a new SlateGate version is available (asks GitHub once a day)", _s.CheckForUpdates, v => _s.CheckForUpdates = v);
             Check("Detailed logging", _s.VerboseLog, v => _s.VerboseLog = v);
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(12, 12, 12, 12) };

@@ -25,6 +25,10 @@
     </Menus>
 
     <Groups>
+      <!-- Only visible when a newer version was found. -->
+      <Group guid="guidSlateGateCmdSet" id="TopMenuUpdateGroup" priority="0x0050">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenu" />
+      </Group>
       <Group guid="guidSlateGateCmdSet" id="TopMenuEditGroup" priority="0x0100">
         <Parent guid="guidSlateGateCmdSet" id="TopMenu" />
       </Group>
@@ -232,6 +236,27 @@
           <LocCanonicalName>SlateGate.NumberCursors</LocCanonicalName>
         </Strings>
       </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidCheckUpdates" priority="0x0105" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuHelpGroup" />
+        <Strings>
+          <ButtonText>Check for &amp;Updates</ButtonText>
+          <CommandName>SlateGate.CheckForUpdates</CommandName>
+          <CanonicalName>SlateGate.CheckForUpdates</CanonicalName>
+          <LocCanonicalName>SlateGate.CheckForUpdates</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidUpdateAvailable" priority="0x0100" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuUpdateGroup" />
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <ButtonText>Update available</ButtonText>
+          <CommandName>SlateGate.UpdateAvailable</CommandName>
+          <CanonicalName>SlateGate.UpdateAvailable</CanonicalName>
+          <LocCanonicalName>SlateGate.UpdateAvailable</LocCanonicalName>
+        </Strings>
+      </Button>
     </Buttons>
   </Commands>
 
@@ -305,6 +330,9 @@
       <IDSymbol name="cmdidGoToDefinition" value="0x0108" />
       <IDSymbol name="cmdidRenameAlias" value="0x0109" />
       <IDSymbol name="cmdidHelp" value="0x010A" />
+      <IDSymbol name="cmdidCheckUpdates" value="0x010B" />
+      <IDSymbol name="cmdidUpdateAvailable" value="0x010C" />
+      <IDSymbol name="TopMenuUpdateGroup" value="0x1090" />
       <IDSymbol name="MultiCursorMenu" value="0x1070" />
       <IDSymbol name="MultiCursorGroup" value="0x1080" />
       <IDSymbol name="cmdidNextOccurrence" value="0x0110" />

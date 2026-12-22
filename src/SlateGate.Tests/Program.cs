@@ -8,6 +8,7 @@ using SlateGate.Core.Completion;
 using SlateGate.Core.Help;
 using SlateGate.Core.Settings;
 using SlateGate.Core.Snippets;
+using SlateGate.Core.Updates;
 
 namespace SlateGate.Tests
 {
@@ -437,6 +438,53 @@ namespace SlateGate.Tests
             Equal("5,6,7", string.Join(",", MultiCursor.Sequence(new[] { "5", "x", "" })), "from the first number");
             Equal("10,20,30", string.Join(",", MultiCursor.Sequence(new[] { "10", "20", "0" })), "with a step");
             Equal("a.<Cu>, b.<cu>, <>", mark("a.Cu, b.cu, ", MultiCursor.ReplaceTyped("a.Cu, b.cu, ", new[] { 4, 10, 12 }, "cu")), "accepting at every cursor");
+        }
+
+        private static void Test_Updates()
+        {
+            Func<string, string> read = url => { var v = UpdateChecker.VersionIn(url); return v == null ? "none" : v.ToString(); };
+            Equal("1.10.0", read("https://github.com/a/b/releases/tag/v1.10.0"), "version of a release");
+            Equal("none", read("https://github.com/a/b/releases"), "no release yet");
+            Equal("none", read("https://github.com/a/b/releases/tag/v1.5.0-beta"), "not a plain version");
+
+            string file = Path.Combine(Path.GetTempPath(), "slategate-update-" + Guid.NewGuid().ToString("N") + ".json");
+            var now = new DateTime(2030, 1, 1, 9, 0, 0);
+            string answer = "https://github.com/x/y/releases/tag/v1.10.0";
+            int calls = 0;
+            Func<string, string> web = url => { calls++; if (answer == null) throw new System.Net.WebException("offline"); return calls == 1 ? "https://github.com/renamed/y/releases/latest" : answer; };
+            Func<string, UpdateChecker> open = version => new UpdateChecker(new Version(version), file, web, () => now);
+            try
+            {
+                var c = open("1.9.0.0");
+                Is(c.IsDue && c.Available == null && !c.ShouldShowBar, "first start: nothing known, check is due");
+                Is(c.Check() && calls == 2, "follows a renamed repository");
+                Is(c.Available.ToString() == "1.10.0" && c.ShouldShowBar && !c.IsDue, "1.10 is newer than 1.9");
+                c.BarShown();
+                Is(!c.ShouldShowBar && c.Offered != null, "bar once, menu entry stays");
+                c = open("1.9.0.0");
+                Is(!c.ShouldShowBar && c.Offered != null && !c.IsDue, "remembered after a restart");
+                now = now.AddHours(25);
+                Is(c.ShouldShowBar && c.IsDue, "again the next day");
+                c.Skip(c.Available);
+                c = open("1.9.0.0");
+                Is(!c.ShouldShowBar && c.Offered == null && c.Available != null, "skipped");
+                answer = answer.Replace("1.10.0", "1.11.0");
+                Is(c.Check() && c.ShouldShowBar, "a later version is offered again");
+                Is(open("1.11.0.0").Available == null && open("2.0.0.0").Available == null, "same or older: nothing");
+                now = now.AddHours(25);
+                answer = null;
+                Is(!c.Check() && !c.IsDue && c.Available != null, "offline: keeps what it knew, no immediate retry");
+                now = now.AddHours(5);
+                Is(c.IsDue, "retries later");
+                answer = "https://login.example.com/wifi";
+                Is(!c.Check() && c.Available != null, "a sign-in page is not an answer from GitHub");
+                now = now.AddHours(5);
+                now = now.AddYears(-1);
+                Is(c.IsDue, "a changed clock does not stop the checks");
+                File.WriteAllText(file, "broken");
+                Is(open("1.9.0.0").IsDue, "damaged file");
+            }
+            finally { File.Delete(file); }
         }
 
         private static void Test_Help()
