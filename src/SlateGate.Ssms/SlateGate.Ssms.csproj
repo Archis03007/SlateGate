@@ -12,7 +12,7 @@
     <PlatformTarget>AnyCPU</PlatformTarget>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <NoWarn>$(NoWarn);VSTHRD010;VSTHRD100;VSTHRD110;VSSDK006;VSTHRD001;VSTHRD002;VSTHRD108;VSTHRD003</NoWarn>
+    <NoWarn>$(NoWarn);VSTHRD010;VSTHRD100;VSTHRD110;VSSDK006;VSSDK007;VSTHRD001;VSTHRD002;VSTHRD108;VSTHRD003</NoWarn>
 
     <!-- VSIX packaging -->
     <GeneratePkgDefFile>true</GeneratePkgDefFile>

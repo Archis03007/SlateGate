@@ -25,6 +25,8 @@ namespace SlateGate.Ssms.Editor
     internal static class SgKeys
     {
         public const string Result = "SlateGate.CompletionResult";
+        public const string Soft = "SlateGate.SoftSelection";
+        public const string Signature = "SlateGate.Signature";
     }
 
     internal sealed class SgCompletion : Completion
@@ -42,10 +44,14 @@ namespace SlateGate.Ssms.Editor
         private readonly List<SgCompletion> _all;
         private readonly BulkObservableCollection<Completion> _visible = new BulkObservableCollection<Completion>();
 
-        public SgCompletionSet(ITrackingSpan applicableTo, List<SgCompletion> all)
+        // Opened by itself after a space: Enter must still start a new line until the user picks something. Tab accepts.
+        private readonly bool _soft;
+
+        public SgCompletionSet(ITrackingSpan applicableTo, List<SgCompletion> all, bool soft)
             : base("SlateGate", "SlateGate", applicableTo, null, null)
         {
             _all = all;
+            _soft = soft;
             Refresh();
         }
 
@@ -63,11 +69,9 @@ namespace SlateGate.Ssms.Editor
         private void Refresh()
         {
             string typed = Typed;
-            var ranked = _all
-                .Select(c => new { C = c, S = Matcher.Score(c.Item.FilterText, typed) })
-                .Where(x => x.S > 0)
-                .OrderByDescending(x => x.S).ThenBy(x => x.C.Item.Priority).ThenBy(x => x.C.DisplayText, StringComparer.OrdinalIgnoreCase)
-                .Take(400).Select(x => (Completion)x.C).ToList();
+            var hits = Matcher.Rank(_all, c => c.Item, typed, SlateGateSettings.Current.TypoTolerant);
+            bool guess = typed.Length > 0 && hits.Count > 0 && hits[0].Value < Matcher.TypoLimit;
+            var ranked = hits.Take(400).Select(x => (Completion)x.Key).ToList();
             _visible.BeginBulkOperation();
             try
             {
@@ -76,7 +80,7 @@ namespace SlateGate.Ssms.Editor
             }
             finally { _visible.EndBulkOperation(); }
             SelectionStatus = ranked.Count > 0
-                ? new CompletionSelectionStatus(ranked[0], true, ranked.Count == 1)
+                ? new CompletionSelectionStatus(ranked[0], !guess && !(_soft && typed.Length == 0), ranked.Count == 1 && !guess)
                 : new CompletionSelectionStatus(null, false, false);
         }
     }
@@ -123,6 +127,9 @@ namespace SlateGate.Ssms.Editor
                 case ItemKind.Snippet: g = StandardGlyphGroup.GlyphCSharpExpansion; break;
                 case ItemKind.Alias: case ItemKind.Variable: g = StandardGlyphGroup.GlyphGroupVariable; break;
                 case ItemKind.Join: g = StandardGlyphGroup.GlyphGroupOperator; break;
+                case ItemKind.Parameter: g = StandardGlyphGroup.GlyphGroupVariable; break;
+                case ItemKind.Value: g = StandardGlyphGroup.GlyphGroupEnumMember; break;
+                case ItemKind.Autofill: g = StandardGlyphGroup.GlyphCSharpExpansion; break;
                 default: g = StandardGlyphGroup.GlyphKeyword; break;
             }
             try { img = _provider.Glyphs.GetGlyph(g, StandardGlyphItem.GlyphItemPublic); } catch { img = null; }
@@ -139,7 +146,7 @@ namespace SlateGate.Ssms.Editor
             if (result.ReplaceStart + result.ReplaceLength > snapshot.Length) return;
             var span = snapshot.CreateTrackingSpan(new Span(result.ReplaceStart, result.ReplaceLength), SpanTrackingMode.EdgeInclusive);
             var all = result.Items.Select(i => new SgCompletion(i, Icon(i.Kind))).ToList();
-            completionSets.Add(new SgCompletionSet(span, all));
+            completionSets.Add(new SgCompletionSet(span, all, session.Properties.ContainsProperty(SgKeys.Soft)));
         }
 
         public void Dispose() { }
@@ -153,6 +160,7 @@ namespace SlateGate.Ssms.Editor
     {
         [Import] internal IVsEditorAdaptersFactoryService Adapters { get; set; }
         [Import] internal ICompletionBroker Broker { get; set; }
+        [Import] internal ISignatureHelpBroker SignatureBroker { get; set; }
 
         private static bool _nativeHandled;
 
@@ -163,7 +171,7 @@ namespace SlateGate.Ssms.Editor
                 SgServices.EnsureLoaded();
                 var view = Adapters.GetWpfTextView(textViewAdapter);
                 if (view == null) return;
-                var filter = new SgCommandFilter(view, Broker);
+                var filter = new SgCommandFilter(view, Broker, SignatureBroker);
                 IOleCommandTarget next;
                 if (textViewAdapter.AddCommandFilter(filter, out next) == VSConstants.S_OK) filter.Next = next;
                 SuppressNativeAutoList(textViewAdapter);
@@ -174,7 +182,7 @@ namespace SlateGate.Ssms.Editor
             }
         }
 
-        /// <summary>Turns off SSMS' own "Auto list members" for T-SQL so two completion popups do not compete.</summary>
+        /// <summary>Turns off SSMS' own "Auto list members" and "Parameter information" for T-SQL so two popups do not compete.</summary>
         private static void SuppressNativeAutoList(IVsTextView adapter)
         {
             var s = SlateGateSettings.Current;
@@ -192,11 +200,13 @@ namespace SlateGate.Ssms.Editor
                 var prefs = new LANGPREFERENCES3[1];
                 prefs[0].guidLang = lang;
                 if (tm.GetUserPreferences4(null, prefs, null) != VSConstants.S_OK) return;
-                if (prefs[0].fAutoListMembers != 0)
+                bool list = prefs[0].fAutoListMembers != 0, parameters = s.SignatureHelpEnabled && prefs[0].fAutoListParams != 0;
+                if (list || parameters)
                 {
                     prefs[0].fAutoListMembers = 0;
+                    if (parameters) prefs[0].fAutoListParams = 0;
                     int hr = tm.SetUserPreferences4(null, prefs, null);
-                    Log.Info("Turned off SSMS built-in 'Auto list members' for language " + lang + " (hr=" + hr + ")");
+                    Log.Info("Turned off SSMS built-in 'Auto list members'" + (parameters ? " and 'Parameter information'" : "") + " for language " + lang + " (hr=" + hr + ")");
                 }
             }
             catch (Exception ex)
@@ -213,19 +223,40 @@ namespace SlateGate.Ssms.Editor
         private readonly IWpfTextView _view;
         private readonly ICompletionBroker _broker;
         private ICompletionSession _session;
+        private readonly ISignatureHelpBroker _signatureBroker;
+        private ISignatureHelpSession _signature;
+        private ITrackingPoint _signatureOpen;     // the "(" the signature belongs to
 
         public IOleCommandTarget Next;
 
-        public SgCommandFilter(IWpfTextView view, ICompletionBroker broker)
+        public SgCommandFilter(IWpfTextView view, ICompletionBroker broker, ISignatureHelpBroker signatureBroker)
         {
             _view = view;
             _broker = broker;
+            _signatureBroker = signatureBroker;
+            _view.Caret.PositionChanged += OnCaretMoved;
+            _view.Closed += (s, e) => _view.Caret.PositionChanged -= OnCaretMoved;
+        }
+
+        private static SgCompletion Selected(SgCompletionSet set, bool acceptSoft)
+        {
+            return set != null && set.SelectionStatus != null && (set.SelectionStatus.IsSelected || acceptSoft) ? set.SelectionStatus.Completion as SgCompletion : null;
+        }
+
+        private static bool IsGoToDefinition(Guid group, uint id)
+        {
+            return group == VSConstants.GUID_VSStandardCommandSet97 && id == (uint)VSConstants.VSStd97CmdID.GotoDefn;
         }
 
         private bool HasSession { get { return _session != null && !_session.IsDismissed; } }
 
         public int QueryStatus(ref Guid pguidCmdGroup, uint cCmds, OLECMD[] prgCmds, IntPtr pCmdText)
         {
+            if (cCmds == 1 && prgCmds != null && IsGoToDefinition(pguidCmdGroup, prgCmds[0].cmdID))
+            {
+                prgCmds[0].cmdf = (uint)(OLECMDF.OLECMDF_SUPPORTED | OLECMDF.OLECMDF_ENABLED);
+                return VSConstants.S_OK;
+            }
             return Next != null ? Next.QueryStatus(ref pguidCmdGroup, cCmds, prgCmds, pCmdText) : (int)Constants.OLECMDERR_E_NOTSUPPORTED;
         }
 
@@ -233,6 +264,11 @@ namespace SlateGate.Ssms.Editor
         {
             if (Next == null) return (int)Constants.OLECMDERR_E_NOTSUPPORTED;
             var settings = SlateGateSettings.Current;
+            if (IsGoToDefinition(pguidCmdGroup, nCmdID))
+            {
+                try { EditorCommands.GoToDefinition(); } catch (Exception ex) { Log.Error("Go to definition failed", ex); }
+                return VSConstants.S_OK;
+            }
             if (pguidCmdGroup != VSConstants.VSStd2K || VsShellUtilities.IsInAutomationFunction(ServiceProvider.GlobalProvider))
                 return Next.Exec(ref pguidCmdGroup, nCmdID, nCmdexecopt, pvaIn, pvaOut);
 
@@ -250,7 +286,7 @@ namespace SlateGate.Ssms.Editor
                         if (HasSession)
                         {
                             var set = _session.SelectedCompletionSet as SgCompletionSet;
-                            var sel = set != null && set.SelectionStatus != null && set.SelectionStatus.IsSelected ? set.SelectionStatus.Completion as SgCompletion : null;
+                            var sel = Selected(set, cmd == VSConstants.VSStd2KCmdID.TAB);
                             bool sameAsTyped = sel != null && sel.Item.Kind != ItemKind.Snippet && cmd == VSConstants.VSStd2KCmdID.RETURN
                                 && string.Equals(sel.Item.Insert, set.Typed, StringComparison.OrdinalIgnoreCase);
                             if (sel != null && !sameAsTyped) { Commit(sel, set); return VSConstants.S_OK; }
@@ -264,6 +300,7 @@ namespace SlateGate.Ssms.Editor
 
                     case VSConstants.VSStd2KCmdID.CANCEL:
                         if (HasSession) { _session.Dismiss(); return VSConstants.S_OK; }
+                        if (_signature != null) { _signature.Dismiss(); return VSConstants.S_OK; }
                         break;
 
                     case VSConstants.VSStd2KCmdID.COMPLETEWORD:
@@ -276,7 +313,7 @@ namespace SlateGate.Ssms.Editor
                         if (HasSession && ch == ' ' && settings.CommitOnSpace)
                         {
                             var set = _session.SelectedCompletionSet as SgCompletionSet;
-                            var sel = set != null && set.SelectionStatus != null && set.SelectionStatus.IsSelected ? set.SelectionStatus.Completion as SgCompletion : null;
+                            var sel = Selected(set, false);
                             if (sel != null && set.Typed.Length > 0 && sel.Item.Kind != ItemKind.Snippet) Commit(sel, set);
                         }
                         break;
@@ -306,7 +343,9 @@ namespace SlateGate.Ssms.Editor
 
             try
             {
-                if (!settings.CompletionEnabled || !SsmsBridge.IsSql(_view)) return hr;
+                if (!SsmsBridge.IsSql(_view)) return hr;
+                if (cmd == VSConstants.VSStd2KCmdID.TYPECHAR && ch == '(') ShowSignature();
+                if (!settings.CompletionEnabled) return hr;
                 if (cmd == VSConstants.VSStd2KCmdID.TYPECHAR)
                 {
                     bool ident = char.IsLetterOrDigit(ch) || ch == '_' || ch == '@' || ch == '#' || ch == '$';
@@ -319,6 +358,7 @@ namespace SlateGate.Ssms.Editor
                     {
                         if ((ident && !char.IsDigit(ch)) || ch == '.' || ch == '[') Trigger(false);
                         else if (ch == ' ' && SpaceTriggers.Contains(WordBeforeCaret(1))) Trigger(true);
+                        else if ((ch == ' ' && MayHaveContext()) || ch == '(') Trigger(false, true);
                     }
                 }
                 else if (cmd == VSConstants.VSStd2KCmdID.BACKSPACE || cmd == VSConstants.VSStd2KCmdID.DELETE)
@@ -359,6 +399,14 @@ namespace SlateGate.Ssms.Editor
             if (session == null || session.IsDismissed) return;
             var set = session.SelectedCompletionSet as SgCompletionSet;
             if (set == null) { session.Dismiss(); return; }
+            CompletionResult result;
+            if (session.Properties.TryGetProperty(SgKeys.Result, out result) && result.Truncated)
+            {
+                // The list was cut short for the first letters: build it again for what is typed now.
+                session.Dismiss();
+                Trigger(false);
+                return;
+            }
             session.Filter();
             if (session.IsDismissed) return;
             if (set.Completions.Count == 0 || _view.Caret.Position.BufferPosition.Position < set.ApplicableTo.GetStartPoint(_view.TextSnapshot).Position)
@@ -379,7 +427,64 @@ namespace SlateGate.Ssms.Editor
             return SsmsBridge.GetActiveConnection(textBeforeCaret);
         }
 
-        private bool Trigger(bool explicitRequest)
+        /// <summary>Cheap test before looking for parameters, values or fill-ins after a space, so ordinary typing stays fast.</summary>
+        private bool MayHaveContext()
+        {
+            var snapshot = _view.TextSnapshot;
+            int caret = _view.Caret.Position.BufferPosition.Position;
+            if (caret < 2) return false;
+            if ("=<>(,".IndexOf(snapshot[caret - 2]) >= 0) return true;
+            if (string.Equals(WordBeforeCaret(1), "BY", StringComparison.OrdinalIgnoreCase)) return true;
+            var line = snapshot.GetLineFromPosition(caret);
+            string before = snapshot.GetText(line.Start.Position, caret - line.Start.Position);
+            return before.IndexOf("EXEC", StringComparison.OrdinalIgnoreCase) >= 0 || before.IndexOf("INSERT", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        // ------------------------------------------------------------ function arguments
+
+        private void ShowSignature()
+        {
+            if (_signature != null) _signature.Dismiss();
+            if (!SlateGateSettings.Current.SignatureHelpEnabled) return;
+            var snapshot = _view.TextSnapshot;
+            int caret = _view.Caret.Position.BufferPosition.Position;
+            string text = snapshot.GetText();
+            FunctionCall call;
+            var signature = SignatureHelp.Find(text, caret, SsmsBridge.Metadata(Connection(text.Substring(0, caret))), out call);
+            if (signature == null || signature.Parameters.Count == 0) return;
+            var span = snapshot.CreateTrackingSpan(Span.FromBounds(call.OpenPosition, caret), SpanTrackingMode.EdgeInclusive);
+            var session = _signatureBroker.CreateSignatureHelpSession(_view, snapshot.CreateTrackingPoint(call.OpenPosition, PointTrackingMode.Negative), false);
+            session.Properties.AddProperty(SgKeys.Signature, new SgSignature(signature, span, call.Argument));
+            _signatureOpen = snapshot.CreateTrackingPoint(call.OpenPosition, PointTrackingMode.Negative);
+            _signature = session;
+            session.Dismissed += (s, e) => { if (_signature == session) _signature = null; };
+            session.Start();
+        }
+
+        private void OnCaretMoved(object sender, CaretPositionChangedEventArgs e)
+        {
+            var session = _signature;
+            if (session == null) return;
+            try
+            {
+                var snapshot = _view.TextSnapshot;
+                int caret = _view.Caret.Position.BufferPosition.Position;
+                FunctionCall call;
+                SignatureHelp.Find(snapshot.GetText(), caret, null, out call);
+                SgSignature signature;
+                // Inside a nested call the outer one is still the one shown, until its own bracket is left.
+                if (call == null || call.OpenPosition < _signatureOpen.GetPosition(snapshot) || !session.Properties.TryGetProperty(SgKeys.Signature, out signature)) { session.Dismiss(); return; }
+                if (call.OpenPosition == _signatureOpen.GetPosition(snapshot)) signature.SetArgument(call.Argument);
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Signature update failed", ex);
+                session.Dismiss();
+            }
+        }
+
+        /// <param name="contextOnly">Only open for parameters, values and fill-ins.</param>
+        private bool Trigger(bool explicitRequest, bool contextOnly = false)
         {
             if (HasSession) return true;
             if (!_view.Selection.IsEmpty && !explicitRequest) return false;
@@ -389,18 +494,20 @@ namespace SlateGate.Ssms.Editor
             string text = snapshot.GetText();
 
             var conn = Connection(text.Substring(0, caret));
-            DatabaseMetadata md = conn != null ? MetadataCache.Instance.Get(conn.Server, conn.Database, conn.Factory) : null;
+            DatabaseMetadata md = SsmsBridge.Metadata(conn);
 
             var result = CompletionEngine.Complete(new CompletionRequest
             {
-                Text = text, Caret = caret, Metadata = md, Snippets = SnippetStore.Current.All, Settings = settings
+                Text = text, Caret = caret, Metadata = md, Snippets = SnippetStore.Current.All, Settings = settings, Usage = UsageStore.Instance
             });
             if (result == null || result.Items.Count == 0) return false;
+            if (contextOnly && !result.HasContextItems) return false;
             if (!explicitRequest && result.Prefix.Length > 0 && result.Prefix.Length < settings.MinTriggerLength) return false;
-            if (!result.Items.Any(i => Matcher.Score(i.FilterText, result.Prefix) > 0)) return false;
+            if (!result.Items.Any(i => (settings.TypoTolerant ? Matcher.ScoreWithTypos(i.FilterText, result.Prefix) : Matcher.Score(i.FilterText, result.Prefix)) > 0)) return false;
 
             _session = _broker.CreateCompletionSession(_view, snapshot.CreateTrackingPoint(caret, PointTrackingMode.Positive), true);
             _session.Properties.AddProperty(SgKeys.Result, result);
+            if (contextOnly) _session.Properties.AddProperty(SgKeys.Soft, true);
             _session.Dismissed += (s, e) => { _session = null; };
             _session.Start();
             if (_session != null && !_session.IsDismissed && _session.SelectedCompletionSet == null) _session.Dismiss();
@@ -412,6 +519,7 @@ namespace SlateGate.Ssms.Editor
             var buffer = set.ApplicableTo.TextBuffer;
             var span = set.ApplicableTo.GetSpan(buffer.CurrentSnapshot);
             _session.Dismiss();
+            if (SlateGateSettings.Current.LearnFromUsage) UsageStore.Instance.Record(completion.Item);
             if (completion.Item.Kind == ItemKind.Snippet && completion.Item.Snippet != null)
             {
                 ExpandSnippet(span, completion.Item.Snippet);
@@ -435,6 +543,7 @@ namespace SlateGate.Ssms.Editor
             buffer.Replace(span, text);
             _view.Caret.MoveTo(new SnapshotPoint(buffer.CurrentSnapshot, span.Start.Position + text.Length - caretBack));
             _view.Caret.EnsureVisible();
+            if (caretBack == 1 && text.EndsWith("()")) ShowSignature();
         }
 
         private bool TryExpandSnippetAtCaret()

@@ -58,6 +58,14 @@ try {
     & $msbuild $sln -restore -m -nologo -v:minimal "-p:Configuration=$Configuration" "-p:SlateGateVersion=$Version"
     if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE" }
 
+    if (-not $SkipTests) {
+        $tests = Join-Path $root 'src\SlateGate.Tests\SlateGate.Tests.csproj'
+        & $msbuild $tests -restore -nologo -v:minimal "-p:Configuration=$Configuration" "-p:SlateGateVersion=$Version"
+        if ($LASTEXITCODE -ne 0) { throw "Test build failed with exit code $LASTEXITCODE" }
+        & (Join-Path $root "src\SlateGate.Tests\bin\$Configuration\SlateGate.Tests.exe")
+        if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+    }
+
     # Setup exe embeds the VSIX built above, so it is built second (always fully, so it never embeds a stale VSIX).
     $setup = Join-Path $root 'src\SlateGate.Setup\SlateGate.Setup.csproj'
     & $msbuild $setup -restore -t:Rebuild -nologo -v:minimal "-p:Configuration=$Configuration" "-p:SlateGateVersion=$Version"

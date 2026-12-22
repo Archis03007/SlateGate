@@ -114,6 +114,33 @@
           <LocCanonicalName>SlateGate.About</LocCanonicalName>
         </Strings>
       </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidGoToDefinition" priority="0x0112" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuEditGroup" />
+        <Strings>
+          <ButtonText>Go to &amp;Definition</ButtonText>
+          <CommandName>SlateGate.GoToDefinition</CommandName>
+          <CanonicalName>SlateGate.GoToDefinition</CanonicalName>
+          <LocCanonicalName>SlateGate.GoToDefinition</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidRenameAlias" priority="0x0114" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuEditGroup" />
+        <Strings>
+          <ButtonText>Re&amp;name Alias...</ButtonText>
+          <CommandName>SlateGate.RenameAlias</CommandName>
+          <CanonicalName>SlateGate.RenameAlias</CanonicalName>
+          <LocCanonicalName>SlateGate.RenameAlias</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidHelp" priority="0x0050" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuHelpGroup" />
+        <Strings>
+          <ButtonText>&amp;Help and Shortcuts</ButtonText>
+          <CommandName>SlateGate.Help</CommandName>
+          <CanonicalName>SlateGate.Help</CanonicalName>
+          <LocCanonicalName>SlateGate.Help</LocCanonicalName>
+        </Strings>
+      </Button>
     </Buttons>
   </Commands>
 
@@ -131,6 +158,12 @@
     <CommandPlacement guid="guidSlateGateCmdSet" id="cmdidExpandStar" priority="0x0110">
       <Parent guid="guidSlateGateCmdSet" id="ContextGroup" />
     </CommandPlacement>
+    <CommandPlacement guid="guidSlateGateCmdSet" id="cmdidGoToDefinition" priority="0x0120">
+      <Parent guid="guidSlateGateCmdSet" id="ContextGroup" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidSlateGateCmdSet" id="cmdidRenameAlias" priority="0x0130">
+      <Parent guid="guidSlateGateCmdSet" id="ContextGroup" />
+    </CommandPlacement>
   </CommandPlacements>
 
   <KeyBindings>
@@ -142,6 +175,11 @@
     <KeyBinding guid="guidSlateGateCmdSet" id="cmdidExpandStar" editor="guidVSStd97" key1="B" mod1="Control" key2="W" mod2="Control" />
     <!-- Ctrl+Shift+G : open the current result set in SlateGate Grid -->
     <KeyBinding guid="guidSlateGateCmdSet" id="cmdidResultsGrid" editor="guidVSStd97" key1="G" mod1="Control Shift" />
+    <!-- Ctrl+B, Ctrl+H : help and shortcuts -->
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidHelp" editor="guidVSStd97" key1="B" mod1="Control" key2="H" mod2="Control" />
+    <!-- F12 and F2 only inside a text editor, so F2 still renames in Object Explorer. -->
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidGoToDefinition" editor="guidTextEditorFactory" key1="VK_F12" />
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidRenameAlias" editor="guidTextEditorFactory" key1="VK_F2" />
   </KeyBindings>
 
   <Symbols>
@@ -163,6 +201,9 @@
       <IDSymbol name="cmdidAbout" value="0x0105" />
       <IDSymbol name="cmdidExpandStar" value="0x0106" />
       <IDSymbol name="cmdidResultsGrid" value="0x0107" />
+      <IDSymbol name="cmdidGoToDefinition" value="0x0108" />
+      <IDSymbol name="cmdidRenameAlias" value="0x0109" />
+      <IDSymbol name="cmdidHelp" value="0x010A" />
     </GuidSymbol>
 
     <!-- SSMS query editor context menu. -->
@@ -170,5 +211,8 @@
       <IDSymbol name="SqlEditorContextMenu" value="0x0050" />
       <IDSymbol name="SqlResultsGridContextMenu" value="0x0070" />
     </GuidSymbol>
+
+    <!-- Key binding scope "Text Editor". -->
+    <GuidSymbol name="guidTextEditorFactory" value="{8B382828-6202-11D1-8870-0000F87579D2}" />
   </Symbols>
 </CommandTable>
