@@ -1,17 +1,21 @@
 name: Build & Release
 
-# Every push to main builds SlateGate and publishes a new GitHub Release with
-# SlateGate-Setup.exe and SlateGate.vsix attached.
+# Pushing a version tag (e.g. v1.3.0) builds SlateGate and publishes a GitHub
+# Release with SlateGate-Setup.exe and SlateGate.vsix attached:
 #
-# Version = MAJOR.MINOR from <SlateGateVersion> in Directory.Build.props
-#           + PATCH = the workflow run number (always increases).
-# To start a new minor/major line, change Directory.Build.props (e.g. 1.3.0).
+#   git tag v1.3.0
+#   git push origin v1.3.0
 #
-# Pull requests are only built (no release), so you can check they compile.
+# The release version comes from the tag, which must be vMAJOR.MINOR.PATCH.
+#
+# Pushes to main, pull requests and manual runs are only built (no release),
+# using <SlateGateVersion> from Directory.Build.props.
 
 on:
   push:
     branches: [main]
+    tags: ['v*']
+    # Path filters apply to branch pushes only; tag pushes always run.
     paths-ignore:
       - '**.md'
       - 'LICENSE'
@@ -40,10 +44,15 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          [xml]$props = Get-Content -Raw Directory.Build.props
-          $base = ([string]$props.Project.PropertyGroup.SlateGateVersion).Trim()
-          $parts = $base.Split('.')
-          $version = "$($parts[0]).$($parts[1]).${{ github.run_number }}"
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ($env:GITHUB_REF_NAME -notmatch '^v(\d+\.\d+\.\d+)$') {
+              throw "Tag '$env:GITHUB_REF_NAME' is not a valid version tag. Use vMAJOR.MINOR.PATCH, e.g. v1.3.0."
+            }
+            $version = $Matches[1]
+          } else {
+            [xml]$props = Get-Content -Raw Directory.Build.props
+            $version = ([string]$props.Project.PropertyGroup.SlateGateVersion).Trim()
+          }
           "version=$version" >> $env:GITHUB_OUTPUT
           Write-Host "Building SlateGate $version"
 
@@ -61,7 +70,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub Release
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -81,7 +90,7 @@ jobs:
           gh release create "v$v" `
             dist/SlateGate-Setup.exe `
             dist/SlateGate.vsix `
-            --target "${{ github.sha }}" `
+            --verify-tag `
             --title "SlateGate $v" `
             --notes $notes `
             --generate-notes `

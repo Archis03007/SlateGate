@@ -7,7 +7,7 @@
     <FileVersion>$(SlateGateVersion).0</FileVersion>
     <Company>Archis03007</Company>
     <Product>SlateGate</Product>
-    <Copyright>Internal tool</Copyright>
+    <Copyright>Copyright (c) 2026 Archis03007. MIT License.</Copyright>
     <Deterministic>true</Deterministic>
     <!-- Strip local machine paths (repo location, user profile) from compiled binaries and PDBs. -->
     <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>

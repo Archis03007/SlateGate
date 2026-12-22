@@ -68,9 +68,9 @@ Requirements: Visual Studio 2022 or newer (any edition, or the Build Tools). The
 .\build.ps1
 ```
 
-The package is written to `dist\`. Bump the version in `Directory.Build.props` **and**
-`src\SlateGate.Ssms\source.extension.vsixmanifest` for every release, otherwise the installer reports
-"already installed" on PCs that have the previous build.
+The package is written to `dist\`. Releases take their version from the pushed tag (e.g. `v1.3.0`); for
+local builds use `.\build.ps1 -Version 1.3.0`. Always use a higher version than the installed one, otherwise
+the installer reports "already installed".
 
 Layout:
 

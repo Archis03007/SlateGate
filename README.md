@@ -308,23 +308,26 @@ flowchart LR
 
 ### Releasing
 
-Releases are fully automated by [GitHub Actions](.github/workflows/release.yml):
+Releases are automated by [GitHub Actions](.github/workflows/release.yml). Push a version tag to publish one:
+
+```powershell
+git tag v1.3.0
+git push origin v1.3.0
+```
 
 ```mermaid
 flowchart LR
-    A[git push to main] --> B[Build on windows-latest]
-    B --> C[Stamp version<br/>MAJOR.MINOR.run#]
+    A[git push tag v1.3.0] --> B[Build on windows-latest]
+    B --> C[Stamp version<br/>from the tag]
     C --> D[SlateGate-Setup.exe<br/>SlateGate.vsix]
     D --> E[New GitHub Release<br/>marked Latest]
 ```
 
-- **Every push to `main`** builds and publishes a new release with the setup exe and VSIX attached.
-  Commits that only touch Markdown files, `LICENSE` or `.gitignore` are skipped.
-- **Pull requests** are built (to catch compile errors) but never released.
-- **Version** = `MAJOR.MINOR` from `<SlateGateVersion>` in `Directory.Build.props` + the workflow run number as `PATCH`,
-  so every release is higher than the last and the installer always offers **Update**.
-  To start a new line (e.g. `1.3.x` or `2.0.x`), just change `Directory.Build.props`.
-- You can also trigger a build manually from **Actions › Build & Release › Run workflow**.
+- **Version tags** (`vMAJOR.MINOR.PATCH`) build and publish a release with the setup exe and VSIX attached.
+  The version comes from the tag. Always go higher than the last release so the installer offers **Update**.
+- **Pushes to `main` and pull requests** are built (to catch compile errors) but never released.
+  Pushes to `main` that only touch Markdown files, `LICENSE` or `.gitignore` are skipped.
+- You can also trigger a test build manually from **Actions › Build & Release › Run workflow**.
 
 Local builds use the version in `Directory.Build.props` as-is; `.\build.ps1 -Version 1.2.50` overrides it.
 
@@ -343,7 +346,7 @@ Issues and pull requests are welcome!
 
 ## 📄 License
 
-See [LICENSE](LICENSE).
+SlateGate is released under the [MIT License](LICENSE).
 
 <div align="center">
 <br/>
