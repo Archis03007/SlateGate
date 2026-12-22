@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Specialized;
+using System.Data;
 using System.Data.Common;
 using System.Linq;
 using System.Reflection;
@@ -10,6 +11,7 @@ using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.TextManager.Interop;
+using SlateGate.Core.Completion;
 using SlateGate.Core.Diagnostics;
 using SlateGate.Core.Settings;
 using SlateGate.Core.Snippets;
@@ -67,6 +69,10 @@ namespace SlateGate.Ssms
         public string Database;
         public string User;
         public Func<DbConnection> Factory;
+        /// <summary>Connection factory for another database on the same server.</summary>
+        public Func<string, Func<DbConnection>> ForDatabase;
+        /// <summary>SSMS' own connection object (UIConnectionInfo), for opening another query window.</summary>
+        public object Native;
     }
 
     internal static class SgServices
@@ -201,7 +207,15 @@ namespace SlateGate.Ssms
                     Server = server,
                     Database = database,
                     User = string.IsNullOrEmpty(user) ? Environment.UserName : user,
-                    Factory = () => CreateConnection(cs)
+                    Factory = () => CreateConnection(cs),
+                    ForDatabase = db =>
+                    {
+                        var other = new DbConnectionStringBuilder { ConnectionString = cs };
+                        other["Initial Catalog"] = db;
+                        string ocs = other.ConnectionString;
+                        return () => CreateConnection(ocs);
+                    },
+                    Native = ui
                 };
             }
             catch (Exception ex)
@@ -209,6 +223,38 @@ namespace SlateGate.Ssms
                 Log.Warn("GetActiveConnection failed", ex);
                 return null;
             }
+        }
+
+        /// <summary>Schema of the connection's database, or null while it is loading. Other databases on the server load when first asked for.</summary>
+        public static DatabaseMetadata Metadata(ActiveConnection conn)
+        {
+            if (conn == null) return null;
+            var md = MetadataCache.Instance.Get(conn.Server, conn.Database, conn.Factory);
+            if (md != null) md.OtherDatabase = db => MetadataCache.Instance.Get(conn.Server, db, conn.ForDatabase(db));
+            return md;
+        }
+
+        /// <summary>Opens a new query window with the given text on the same connection. Returns false when SSMS does not cooperate.</summary>
+        public static bool OpenScript(ActiveConnection conn, string text)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var before = ActiveView();
+            object factory = R.GetStatic(_serviceCache, "ScriptFactory");
+            if (factory == null) return false;
+            var create = factory.GetType().GetMethods().FirstOrDefault(m =>
+            {
+                var a = m.GetParameters();
+                return m.Name == "CreateNewBlankScript" && a.Length == 3 && a[0].ParameterType.IsEnum && a[1].ParameterType.IsInstanceOfType(conn.Native) && a[2].ParameterType.IsAssignableFrom(typeof(IDbConnection));
+            });
+            if (create == null) { Log.Warn("CreateNewBlankScript was not found in this SSMS version"); return false; }
+            create.Invoke(factory, new[] { Enum.Parse(create.GetParameters()[0].ParameterType, "Sql"), conn.Native, null });
+            var view = ActiveView();
+            // Never write into the window the user came from.
+            if (view == null || view == before || !IsSql(view)) return false;
+            view.TextBuffer.Insert(0, text);
+            view.Caret.MoveTo(new Microsoft.VisualStudio.Text.SnapshotPoint(view.TextSnapshot, 0));
+            view.Caret.EnsureVisible();
+            return true;
         }
 
         private static DbConnection CreateConnection(string connectionString)

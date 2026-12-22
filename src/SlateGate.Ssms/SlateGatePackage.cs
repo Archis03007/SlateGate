@@ -10,6 +10,7 @@ using SlateGate.Core.Completion;
 using SlateGate.Core.Diagnostics;
 using SlateGate.Core.Formatting;
 using SlateGate.Core.Settings;
+using SlateGate.Ssms.Editor;
 using SlateGate.Ssms.Grid;
 using SlateGate.Ssms.UI;
 using Task = System.Threading.Tasks.Task;
@@ -17,7 +18,7 @@ using Task = System.Threading.Tasks.Task;
 namespace SlateGate.Ssms
 {
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
-    [InstalledProductRegistration("SlateGate", "T-SQL IntelliSense, snippets, formatting and grid aggregates for SSMS. By Archis03007.", "1.2.0")]
+    [InstalledProductRegistration("SlateGate", "T-SQL IntelliSense, snippets, formatting, live warnings and grid tools for SSMS. By Archis03007.", "1.4.1")]
     [ProvideMenuResource("Menus.ctmenu", 1)]
     [ProvideAutoLoad(Microsoft.VisualStudio.VSConstants.UICONTEXT.NoSolution_string, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideAutoLoad(Microsoft.VisualStudio.VSConstants.UICONTEXT.ShellInitialized_string, PackageAutoLoadFlags.BackgroundLoad)]
@@ -27,7 +28,8 @@ namespace SlateGate.Ssms
         public const string PackageGuidString = "7d3a5c1e-9b42-4f6a-8e15-2c6b0a94d7f1";
         public static readonly Guid CommandSet = new Guid("3f8e2b7a-5c19-4d83-a6f4-91e0b7c2d5a8");
 
-        private const int CmdFormat = 0x0100, CmdRefresh = 0x0101, CmdSnippets = 0x0102, CmdOptions = 0x0103, CmdOpenLog = 0x0104, CmdAbout = 0x0105, CmdExpandStar = 0x0106, CmdResultsGrid = 0x0107;
+        private const int CmdFormat = 0x0100, CmdRefresh = 0x0101, CmdSnippets = 0x0102, CmdOptions = 0x0103, CmdOpenLog = 0x0104, CmdAbout = 0x0105, CmdExpandStar = 0x0106, CmdResultsGrid = 0x0107,
+            CmdGoToDefinition = 0x0108, CmdRenameAlias = 0x0109, CmdHelp = 0x010A, CmdMultiCursor = 0x0110;
 
         private GridMonitor _gridMonitor;
 
@@ -51,6 +53,20 @@ namespace SlateGate.Ssms
                     Add(mcs, CmdOpenLog, () => { System.IO.Directory.CreateDirectory(Log.Directory); Process.Start(Log.Directory); });
                     Add(mcs, CmdAbout, About);
                     Add(mcs, CmdResultsGrid, OpenResultsGrid);
+                    Add(mcs, CmdGoToDefinition, EditorCommands.GoToDefinition);
+                    Add(mcs, CmdRenameAlias, EditorCommands.RenameAlias);
+                    Add(mcs, CmdHelp, HelpWindow.Open);
+                    // Same order as in the .vsct file.
+                    var cursors = new Action<IWpfTextView>[]
+                    {
+                        MultiCursorCommands.AddNext, MultiCursorCommands.SkipNext, MultiCursorCommands.RemoveLast, MultiCursorCommands.AddAll, MultiCursorCommands.ListItems,
+                        MultiCursorCommands.Above, MultiCursorCommands.Below, MultiCursorCommands.LineEnds, MultiCursorCommands.Numbers
+                    };
+                    for (int i = 0; i < cursors.Length; i++)
+                    {
+                        var command = cursors[i];
+                        Add(mcs, CmdMultiCursor + i, () => MultiCursorCommands.Run(command));
+                    }
                 }
                 GridMonitor.GridSeen += HookGridMenu;
                 _gridMonitor = new GridMonitor();
@@ -61,6 +77,12 @@ namespace SlateGate.Ssms
             {
                 Log.Error("SlateGate failed to initialize", ex);
             }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) UsageStore.Instance.Flush();
+            base.Dispose(disposing);
         }
 
         private static void Add(OleMenuCommandService mcs, int id, Action action)
@@ -141,7 +163,7 @@ namespace SlateGate.Ssms
             string text = snapshot.GetText();
             var conn = SsmsBridge.GetActiveConnection(text.Substring(0, caret));
             if (conn == null) { SsmsBridge.Status("SlateGate: this query window is not connected."); return; }
-            var md = MetadataCache.Instance.Get(conn.Server, conn.Database, conn.Factory);
+            var md = SsmsBridge.Metadata(conn);
             var exp = CompletionEngine.ExpandStar(text, caret, md);
             if (exp.Error != null) { SsmsBridge.Status("SlateGate: " + exp.Error); return; }
             view.TextBuffer.Replace(new Span(exp.Start, exp.Length), exp.Text);
@@ -160,7 +182,7 @@ namespace SlateGate.Ssms
                 var conn = SsmsBridge.GetActiveConnection(view.TextSnapshot.GetText(0, view.Caret.Position.BufferPosition.Position));
                 if (conn != null)
                 {
-                    MetadataCache.Instance.Get(conn.Server, conn.Database, conn.Factory);
+                    SsmsBridge.Metadata(conn);
                     msg = "SlateGate: reloading schema for " + conn.Server + " / " + conn.Database + "...";
                 }
             }
@@ -211,13 +233,8 @@ namespace SlateGate.Ssms
             string err = MetadataCache.Instance.LastError;
             System.Windows.MessageBox.Show(
                 "SlateGate " + typeof(SlateGatePackage).Assembly.GetName().Version.ToString(3) + "\r\n\r\n" +
-                "Format SQL:            Ctrl+K, Ctrl+Y\r\n" +
-                "Suggestions:           type, or Ctrl+Space\r\n" +
-                "Snippets:              type a shortcut, press Tab\r\n" +
-                "Expand SELECT *:       Ctrl+B, Ctrl+W\r\n" +
-                "Refresh suggestions:   Ctrl+Shift+D\r\n" +
-                "Grid aggregates:       select cells in the results grid, read the status bar\r\n" +
-                "SlateGate Grid:        Ctrl+Shift+G (sort and filter the results)\r\n\r\n" +
+                "Smart T-SQL tools for SQL Server Management Studio.\r\n" +
+                "For all features and shortcuts press Ctrl+B, Ctrl+H (SlateGate > Help & Shortcuts).\r\n\r\n" +
                 "Settings: " + SlateGateSettings.Folder + "\r\n" +
                 "Log: " + Log.Directory +
                 (string.IsNullOrEmpty(err) ? "" : "\r\n\r\nLast schema load error: " + err),

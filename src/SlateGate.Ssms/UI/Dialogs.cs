@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using SlateGate.Core.Completion;
 using SlateGate.Core.Formatting;
 using SlateGate.Core.Settings;
 using SlateGate.Core.Snippets;
@@ -43,18 +44,19 @@ namespace SlateGate.Ssms.UI
     {
         private readonly SlateGateSettings _s;
         private readonly List<Action> _apply = new List<Action>();
-        private readonly StackPanel _panel = new StackPanel { Margin = new Thickness(16, 4, 16, 8) };
+        private readonly TabControl _tabs = new TabControl { Margin = new Thickness(12, 12, 12, 0), MinHeight = 420 };
+        private StackPanel _panel;
 
         public OptionsWindow()
         {
             _s = SlateGateSettings.Load();
             Title = "SlateGate Options";
-            Width = 520;
+            Width = 580;
             SizeToContent = SizeToContent.Height;
             ResizeMode = ResizeMode.NoResize;
             Ui.Owner(this);
 
-            _panel.Children.Add(Ui.Header("Formatting"));
+            Tab("Formatting");
             Combo("Keyword case", _s.Format.KeywordCase, v => _s.Format.KeywordCase = v);
             Combo("Function case", _s.Format.FunctionCase, v => _s.Format.FunctionCase = v);
             Combo("Data type case", _s.Format.DataTypeCase, v => _s.Format.DataTypeCase = v);
@@ -67,7 +69,7 @@ namespace SlateGate.Ssms.UI
 
             Check("Change keyword case while typing (select -> SELECT)", _s.AutoCaseKeywords, v => _s.AutoCaseKeywords = v);
 
-            _panel.Children.Add(Ui.Header("IntelliSense"));
+            Tab("Suggestions");
             Check("Enable SlateGate suggestions", _s.CompletionEnabled, v => _s.CompletionEnabled = v);
             Check("Show suggestions automatically while typing", _s.AutoTrigger, v => _s.AutoTrigger = v);
             Check("Insert schema name with tables (dbo.Table)", _s.QualifyObjectsWithSchema, v => _s.QualifyObjectsWithSchema = v);
@@ -77,17 +79,46 @@ namespace SlateGate.Ssms.UI
             Check("Accept the selected suggestion with Space", _s.CommitOnSpace, v => _s.CommitOnSpace = v);
             Check("Turn off the SSMS built-in suggestion list (recommended)", _s.SuppressBuiltInAutoList, v => _s.SuppressBuiltInAutoList = v);
 
-            _panel.Children.Add(Ui.Header("Other"));
+            Tab("Smart features");
+            Check("List items you pick often first", _s.LearnFromUsage, v => _s.LearnFromUsage = v);
+            Check("Find names in spite of typing mistakes (custmer -> Customers)", _s.TypoTolerant, v => _s.TypoTolerant = v);
+            Check("Suggest joins from existing code and matching column names", _s.SmartJoins, v => _s.SmartJoins = v);
+            Check("Reload the schema automatically when an object changes", _s.AutoRefreshSchema, v => _s.AutoRefreshSchema = v);
+            Check("Show function arguments while typing", _s.SignatureHelpEnabled, v => _s.SignatureHelpEnabled = v);
+            Check("Show details when pointing at a name", _s.HoverInfoEnabled, v => _s.HoverInfoEnabled = v);
+            Check("Underline likely mistakes (UPDATE without WHERE, unknown columns ...)", _s.LiveWarnings, v => _s.LiveWarnings = v);
+            Check("Suggest values from small lookup tables (reads up to 50 rows per table)", _s.SuggestLookupValues, v => _s.SuggestLookupValues = v);
+            _panel.Children.Add(new TextBlock
+            {
+                Text = "Lookup values are kept in memory only. Changes to joins and lookup values apply after Refresh Suggestions (Ctrl+Shift+D).",
+                TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray, Margin = new Thickness(20, 0, 0, 8)
+            });
+            var forget = Ui.Button("Forget what I use often", (s, e) => { UsageStore.Instance.Clear(); ((Button)s).Content = "Forgotten"; ((Button)s).IsEnabled = false; });
+            forget.HorizontalAlignment = HorizontalAlignment.Left;
+            forget.Margin = new Thickness(0, 6, 0, 0);
+            _panel.Children.Add(forget);
+
+            Tab("Other");
             Check("Enable snippets (type a shortcut, press Tab)", _s.SnippetsEnabled, v => _s.SnippetsEnabled = v);
             Check("Show aggregates for selected results grid cells", _s.GridAggregatesEnabled, v => _s.GridAggregatesEnabled = v);
             Check("Detailed logging", _s.VerboseLog, v => _s.VerboseLog = v);
 
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 4) };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(12, 12, 12, 12) };
+            buttons.Children.Add(Ui.Button("Help", (s, e) => HelpWindow.Open()));
             buttons.Children.Add(Ui.Button("Open settings folder", (s, e) => { try { Process.Start(SlateGateSettings.Folder); } catch { } }));
             buttons.Children.Add(Ui.Button("OK", (s, e) => { foreach (var a in _apply) a(); _s.Save(); DialogResult = true; }, isDefault: true));
             buttons.Children.Add(Ui.Button("Cancel", null, isCancel: true));
-            _panel.Children.Add(buttons);
-            Content = _panel;
+            var root = new StackPanel();
+            root.Children.Add(_tabs);
+            root.Children.Add(buttons);
+            Content = root;
+        }
+
+        /// <summary>Starts a new tab; the options added next go on it.</summary>
+        private void Tab(string title)
+        {
+            _panel = new StackPanel { Margin = new Thickness(12, 10, 12, 10) };
+            _tabs.Items.Add(new TabItem { Header = title, Content = _panel, Padding = new Thickness(12, 5, 12, 5) });
         }
 
         private void Check(string label, bool value, Action<bool> set)
@@ -121,6 +152,35 @@ namespace SlateGate.Ssms.UI
             var t = new TextBox { Text = value.ToString(), Width = 60, HorizontalAlignment = HorizontalAlignment.Left };
             Row(label, t);
             _apply.Add(() => { int v; if (int.TryParse(t.Text, out v)) set(v); });
+        }
+    }
+
+    /// <summary>Asks for the new name of an alias. "NewName" is set when the user confirms.</summary>
+    internal sealed class RenameWindow : Window
+    {
+        public string NewName { get; private set; }
+
+        public RenameWindow(string oldName, int uses, Func<string, string> check)
+        {
+            Title = "Rename alias";
+            Width = 380;
+            SizeToContent = SizeToContent.Height;
+            ResizeMode = ResizeMode.NoResize;
+            Ui.Owner(this);
+            var panel = new StackPanel { Margin = new Thickness(16) };
+            panel.Children.Add(new TextBlock { Text = "New name for '" + oldName + "' (" + uses + (uses == 1 ? " place)" : " places)"), Margin = new Thickness(0, 0, 0, 6) });
+            var box = new TextBox { Text = oldName, Padding = new Thickness(3) };
+            var error = new TextBlock { Foreground = Brushes.Firebrick, TextWrapping = TextWrapping.Wrap, MinHeight = 20, Margin = new Thickness(0, 4, 0, 6) };
+            var ok = Ui.Button("Rename", (s, e) => { NewName = box.Text.Trim(); DialogResult = true; }, isDefault: true);
+            box.TextChanged += (s, e) => { string problem = check(box.Text); error.Text = problem ?? ""; ok.IsEnabled = problem == null; };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            buttons.Children.Add(ok);
+            buttons.Children.Add(Ui.Button("Cancel", null, isCancel: true));
+            panel.Children.Add(box);
+            panel.Children.Add(error);
+            panel.Children.Add(buttons);
+            Content = panel;
+            Loaded += (s, e) => { box.Focus(); box.SelectAll(); };
         }
     }
 

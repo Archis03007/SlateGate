@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- Single place to bump the product version. Keep in sync with source.extension.vsixmanifest. -->
-    <SlateGateVersion>1.2.0</SlateGateVersion>
+    <SlateGateVersion>1.4.1</SlateGateVersion>
     <Version>$(SlateGateVersion)</Version>
     <AssemblyVersion>$(SlateGateVersion).0</AssemblyVersion>
     <FileVersion>$(SlateGateVersion).0</FileVersion>

@@ -15,6 +15,13 @@
           <CommandName>SlateGate</CommandName>
         </Strings>
       </Menu>
+      <Menu guid="guidSlateGateCmdSet" id="MultiCursorMenu" priority="0x0116" type="Menu">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuEditGroup" />
+        <Strings>
+          <ButtonText>M&amp;ultiple Cursors</ButtonText>
+          <CommandName>SlateGate Multiple Cursors</CommandName>
+        </Strings>
+      </Menu>
     </Menus>
 
     <Groups>
@@ -38,6 +45,9 @@
       <!-- Group shown in editor context menus. -->
       <Group guid="guidSlateGateCmdSet" id="ContextGroup" priority="0x0050">
         <Parent guid="guidSqlEditorContextMenu" id="SqlEditorContextMenu" />
+      </Group>
+      <Group guid="guidSlateGateCmdSet" id="MultiCursorGroup" priority="0x0100">
+        <Parent guid="guidSlateGateCmdSet" id="MultiCursorMenu" />
       </Group>
     </Groups>
 
@@ -114,6 +124,114 @@
           <LocCanonicalName>SlateGate.About</LocCanonicalName>
         </Strings>
       </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidGoToDefinition" priority="0x0112" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuEditGroup" />
+        <Strings>
+          <ButtonText>Go to &amp;Definition</ButtonText>
+          <CommandName>SlateGate.GoToDefinition</CommandName>
+          <CanonicalName>SlateGate.GoToDefinition</CanonicalName>
+          <LocCanonicalName>SlateGate.GoToDefinition</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidRenameAlias" priority="0x0114" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuEditGroup" />
+        <Strings>
+          <ButtonText>Re&amp;name Alias...</ButtonText>
+          <CommandName>SlateGate.RenameAlias</CommandName>
+          <CanonicalName>SlateGate.RenameAlias</CanonicalName>
+          <LocCanonicalName>SlateGate.RenameAlias</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidHelp" priority="0x0050" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="TopMenuHelpGroup" />
+        <Strings>
+          <ButtonText>&amp;Help and Shortcuts</ButtonText>
+          <CommandName>SlateGate.Help</CommandName>
+          <CanonicalName>SlateGate.Help</CanonicalName>
+          <LocCanonicalName>SlateGate.Help</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidNextOccurrence" priority="0x0100" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="MultiCursorGroup" />
+        <Strings>
+          <ButtonText>Add &amp;Next Occurrence</ButtonText>
+          <CommandName>SlateGate.NextOccurrence</CommandName>
+          <CanonicalName>SlateGate.NextOccurrence</CanonicalName>
+          <LocCanonicalName>SlateGate.NextOccurrence</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidSkipOccurrence" priority="0x0110" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="MultiCursorGroup" />
+        <Strings>
+          <ButtonText>S&amp;kip to Next Occurrence</ButtonText>
+          <CommandName>SlateGate.SkipOccurrence</CommandName>
+          <CanonicalName>SlateGate.SkipOccurrence</CanonicalName>
+          <LocCanonicalName>SlateGate.SkipOccurrence</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidRemoveLastCursor" priority="0x0120" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="MultiCursorGroup" />
+        <Strings>
+          <ButtonText>&amp;Remove Last Cursor</ButtonText>
+          <CommandName>SlateGate.RemoveLastCursor</CommandName>
+          <CanonicalName>SlateGate.RemoveLastCursor</CanonicalName>
+          <LocCanonicalName>SlateGate.RemoveLastCursor</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidAllOccurrences" priority="0x0130" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="MultiCursorGroup" />
+        <Strings>
+          <ButtonText>&amp;All Occurrences (Statement, then Script)</ButtonText>
+          <CommandName>SlateGate.AllOccurrences</CommandName>
+          <CanonicalName>SlateGate.AllOccurrences</CanonicalName>
+          <LocCanonicalName>SlateGate.AllOccurrences</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidListItemCursors" priority="0x0140" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="MultiCursorGroup" />
+        <Strings>
+          <ButtonText>Every &amp;List Item or VALUES Row</ButtonText>
+          <CommandName>SlateGate.ListItemCursors</CommandName>
+          <CanonicalName>SlateGate.ListItemCursors</CanonicalName>
+          <LocCanonicalName>SlateGate.ListItemCursors</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidCursorAbove" priority="0x0150" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="MultiCursorGroup" />
+        <Strings>
+          <ButtonText>Add Cursor A&amp;bove</ButtonText>
+          <CommandName>SlateGate.CursorAbove</CommandName>
+          <CanonicalName>SlateGate.CursorAbove</CanonicalName>
+          <LocCanonicalName>SlateGate.CursorAbove</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidCursorBelow" priority="0x0160" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="MultiCursorGroup" />
+        <Strings>
+          <ButtonText>Add Cursor Belo&amp;w</ButtonText>
+          <CommandName>SlateGate.CursorBelow</CommandName>
+          <CanonicalName>SlateGate.CursorBelow</CanonicalName>
+          <LocCanonicalName>SlateGate.CursorBelow</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidLineEndCursors" priority="0x0170" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="MultiCursorGroup" />
+        <Strings>
+          <ButtonText>Cursors at Line &amp;Ends</ButtonText>
+          <CommandName>SlateGate.LineEndCursors</CommandName>
+          <CanonicalName>SlateGate.LineEndCursors</CanonicalName>
+          <LocCanonicalName>SlateGate.LineEndCursors</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidSlateGateCmdSet" id="cmdidNumberCursors" priority="0x0180" type="Button">
+        <Parent guid="guidSlateGateCmdSet" id="MultiCursorGroup" />
+        <Strings>
+          <ButtonText>Insert N&amp;umbers 1, 2, 3...</ButtonText>
+          <CommandName>SlateGate.NumberCursors</CommandName>
+          <CanonicalName>SlateGate.NumberCursors</CanonicalName>
+          <LocCanonicalName>SlateGate.NumberCursors</LocCanonicalName>
+        </Strings>
+      </Button>
     </Buttons>
   </Commands>
 
@@ -131,6 +249,12 @@
     <CommandPlacement guid="guidSlateGateCmdSet" id="cmdidExpandStar" priority="0x0110">
       <Parent guid="guidSlateGateCmdSet" id="ContextGroup" />
     </CommandPlacement>
+    <CommandPlacement guid="guidSlateGateCmdSet" id="cmdidGoToDefinition" priority="0x0120">
+      <Parent guid="guidSlateGateCmdSet" id="ContextGroup" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidSlateGateCmdSet" id="cmdidRenameAlias" priority="0x0130">
+      <Parent guid="guidSlateGateCmdSet" id="ContextGroup" />
+    </CommandPlacement>
   </CommandPlacements>
 
   <KeyBindings>
@@ -142,6 +266,21 @@
     <KeyBinding guid="guidSlateGateCmdSet" id="cmdidExpandStar" editor="guidVSStd97" key1="B" mod1="Control" key2="W" mod2="Control" />
     <!-- Ctrl+Shift+G : open the current result set in SlateGate Grid -->
     <KeyBinding guid="guidSlateGateCmdSet" id="cmdidResultsGrid" editor="guidVSStd97" key1="G" mod1="Control Shift" />
+    <!-- Ctrl+B, Ctrl+H : help and shortcuts -->
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidHelp" editor="guidVSStd97" key1="B" mod1="Control" key2="H" mod2="Control" />
+    <!-- F12 and F2 only inside a text editor, so F2 still renames in Object Explorer. -->
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidGoToDefinition" editor="guidTextEditorFactory" key1="VK_F12" />
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidRenameAlias" editor="guidTextEditorFactory" key1="VK_F2" />
+    <!-- Multiple cursors. The first four match the Visual Studio defaults. -->
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidNextOccurrence" editor="guidTextEditorFactory" key1="VK_OEM_PERIOD" mod1="Shift Alt" />
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidSkipOccurrence" editor="guidTextEditorFactory" key1="VK_OEM_2" mod1="Shift Alt" />
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidRemoveLastCursor" editor="guidTextEditorFactory" key1="VK_OEM_COMMA" mod1="Shift Alt" />
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidAllOccurrences" editor="guidTextEditorFactory" key1="VK_OEM_1" mod1="Shift Alt" />
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidListItemCursors" editor="guidTextEditorFactory" key1="L" mod1="Shift Alt" />
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidCursorAbove" editor="guidTextEditorFactory" key1="VK_UP" mod1="Control Alt" />
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidCursorBelow" editor="guidTextEditorFactory" key1="VK_DOWN" mod1="Control Alt" />
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidLineEndCursors" editor="guidTextEditorFactory" key1="I" mod1="Shift Alt" />
+    <KeyBinding guid="guidSlateGateCmdSet" id="cmdidNumberCursors" editor="guidTextEditorFactory" key1="N" mod1="Shift Alt" />
   </KeyBindings>
 
   <Symbols>
@@ -163,6 +302,20 @@
       <IDSymbol name="cmdidAbout" value="0x0105" />
       <IDSymbol name="cmdidExpandStar" value="0x0106" />
       <IDSymbol name="cmdidResultsGrid" value="0x0107" />
+      <IDSymbol name="cmdidGoToDefinition" value="0x0108" />
+      <IDSymbol name="cmdidRenameAlias" value="0x0109" />
+      <IDSymbol name="cmdidHelp" value="0x010A" />
+      <IDSymbol name="MultiCursorMenu" value="0x1070" />
+      <IDSymbol name="MultiCursorGroup" value="0x1080" />
+      <IDSymbol name="cmdidNextOccurrence" value="0x0110" />
+      <IDSymbol name="cmdidSkipOccurrence" value="0x0111" />
+      <IDSymbol name="cmdidRemoveLastCursor" value="0x0112" />
+      <IDSymbol name="cmdidAllOccurrences" value="0x0113" />
+      <IDSymbol name="cmdidListItemCursors" value="0x0114" />
+      <IDSymbol name="cmdidCursorAbove" value="0x0115" />
+      <IDSymbol name="cmdidCursorBelow" value="0x0116" />
+      <IDSymbol name="cmdidLineEndCursors" value="0x0117" />
+      <IDSymbol name="cmdidNumberCursors" value="0x0118" />
     </GuidSymbol>
 
     <!-- SSMS query editor context menu. -->
@@ -170,5 +323,8 @@
       <IDSymbol name="SqlEditorContextMenu" value="0x0050" />
       <IDSymbol name="SqlResultsGridContextMenu" value="0x0070" />
     </GuidSymbol>
+
+    <!-- Key binding scope "Text Editor". -->
+    <GuidSymbol name="guidTextEditorFactory" value="{8B382828-6202-11D1-8870-0000F87579D2}" />
   </Symbols>
 </CommandTable>

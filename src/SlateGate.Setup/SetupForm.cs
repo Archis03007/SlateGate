@@ -49,10 +49,11 @@ namespace SlateGate.Setup
             {
                 Location = new Point(28, 150), Size = new Size(548, 128),
                 Text = "SlateGate adds these to SQL Server Management Studio:\r\n\r\n" +
-                       "   \u2022  Smart IntelliSense with automatic table aliases and join suggestions\r\n" +
-                       "   \u2022  One-click SQL formatting  (Ctrl+K, Ctrl+Y)\r\n" +
-                       "   \u2022  Snippets: type a shortcut such as ssf and press Tab\r\n" +
-                       "   \u2022  Sum / Avg / Min / Max / Count of selected results grid cells"
+                       "   \u2022  Smart IntelliSense: joins, procedure parameters, GROUP BY and INSERT fill-ins\r\n" +
+                       "   \u2022  Hover details, go to definition (F12) and rename alias (F2)\r\n" +
+                       "   \u2022  Live warnings, such as UPDATE or DELETE without WHERE\r\n" +
+                       "   \u2022  One-click formatting (Ctrl+K, Ctrl+Y) and snippets (type ssf, press Tab)\r\n" +
+                       "   \u2022  Totals, sorting and filtering for query results"
             };
             Controls.Add(features);
 
@@ -142,7 +143,7 @@ namespace SlateGate.Setup
             Detect();
             bool ok = results.All(r => r.Ok);
             string done = ok
-                ? (install ? "SlateGate " + Installer.Version + " is installed. Start SSMS and look under Extensions > SlateGate." : "SlateGate was removed. Your settings and snippets were kept.")
+                ? (install ? "SlateGate " + Installer.Version + " is installed. Start SSMS, then press Ctrl+B, Ctrl+H for all features and shortcuts (menu: Extensions > SlateGate)." : "SlateGate was removed. Your settings and snippets were kept.")
                 : string.Join("\r\n", results.Where(r => !r.Ok).Select(r => r.Message));
             SetStatus(done, !ok);
             if (ok && install) _close.Focus();

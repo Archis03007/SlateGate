@@ -24,6 +24,14 @@ namespace SlateGate.Core.Settings
         public bool CommitOnSpace = false;
         public bool SnippetsEnabled = true;
         public bool GridAggregatesEnabled = true;
+        public bool LearnFromUsage = true;  // items you pick often move up
+        public bool TypoTolerant = true;  // custmer finds Customers
+        public bool SmartJoins = true;  // joins from existing code and matching column names
+        public bool SuggestLookupValues = false;  // reads rows from small lookup tables, so opt-in
+        public bool AutoRefreshSchema = true;  // reload when an object is created, altered or dropped
+        public bool SignatureHelpEnabled = true;
+        public bool HoverInfoEnabled = true;
+        public bool LiveWarnings = true;
         public bool VerboseLog = false;
 
         public static string Folder
@@ -100,6 +108,14 @@ namespace SlateGate.Core.Settings
             CommitOnSpace = Json.Bool(d, "commitOnSpace", CommitOnSpace);
             SnippetsEnabled = Json.Bool(d, "snippetsEnabled", SnippetsEnabled);
             GridAggregatesEnabled = Json.Bool(d, "gridAggregatesEnabled", GridAggregatesEnabled);
+            LearnFromUsage = Json.Bool(d, "learnFromUsage", LearnFromUsage);
+            TypoTolerant = Json.Bool(d, "typoTolerant", TypoTolerant);
+            SmartJoins = Json.Bool(d, "smartJoins", SmartJoins);
+            SuggestLookupValues = Json.Bool(d, "suggestLookupValues", SuggestLookupValues);
+            AutoRefreshSchema = Json.Bool(d, "autoRefreshSchema", AutoRefreshSchema);
+            SignatureHelpEnabled = Json.Bool(d, "signatureHelpEnabled", SignatureHelpEnabled);
+            HoverInfoEnabled = Json.Bool(d, "hoverInfoEnabled", HoverInfoEnabled);
+            LiveWarnings = Json.Bool(d, "liveWarnings", LiveWarnings);
             VerboseLog = Json.Bool(d, "verboseLog", VerboseLog);
         }
 
@@ -118,6 +134,14 @@ namespace SlateGate.Core.Settings
                 { "autoCaseKeywords", AutoCaseKeywords }, { "completionEnabled", CompletionEnabled }, { "autoTrigger", AutoTrigger }, { "minTriggerLength", MinTriggerLength },
                 { "qualifyObjectsWithSchema", QualifyObjectsWithSchema }, { "autoAlias", AutoAlias }, { "aliasUseAs", AliasUseAs }, { "qualifyColumns", QualifyColumns },
                 { "suppressBuiltInAutoList", SuppressBuiltInAutoList }, { "commitOnSpace", CommitOnSpace },
+                { "learnFromUsage", LearnFromUsage },
+                { "typoTolerant", TypoTolerant },
+                { "smartJoins", SmartJoins },
+                { "suggestLookupValues", SuggestLookupValues },
+                { "autoRefreshSchema", AutoRefreshSchema },
+                { "signatureHelpEnabled", SignatureHelpEnabled },
+                { "hoverInfoEnabled", HoverInfoEnabled },
+                { "liveWarnings", LiveWarnings },
                 { "snippetsEnabled", SnippetsEnabled }, { "gridAggregatesEnabled", GridAggregatesEnabled }, { "verboseLog", VerboseLog }
             };
         }
