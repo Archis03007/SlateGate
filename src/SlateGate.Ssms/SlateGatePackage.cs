@@ -18,7 +18,7 @@ using Task = System.Threading.Tasks.Task;
 namespace SlateGate.Ssms
 {
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
-    [InstalledProductRegistration("SlateGate", "T-SQL IntelliSense, snippets, formatting, live warnings and grid tools for SSMS. By Archis03007.", "1.4.1")]
+    [InstalledProductRegistration("SlateGate", "T-SQL IntelliSense, snippets, formatting, live warnings and grid tools for SSMS. By Archis03007.", "1.5.0")]
     [ProvideMenuResource("Menus.ctmenu", 1)]
     [ProvideAutoLoad(Microsoft.VisualStudio.VSConstants.UICONTEXT.NoSolution_string, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideAutoLoad(Microsoft.VisualStudio.VSConstants.UICONTEXT.ShellInitialized_string, PackageAutoLoadFlags.BackgroundLoad)]
@@ -29,9 +29,10 @@ namespace SlateGate.Ssms
         public static readonly Guid CommandSet = new Guid("3f8e2b7a-5c19-4d83-a6f4-91e0b7c2d5a8");
 
         private const int CmdFormat = 0x0100, CmdRefresh = 0x0101, CmdSnippets = 0x0102, CmdOptions = 0x0103, CmdOpenLog = 0x0104, CmdAbout = 0x0105, CmdExpandStar = 0x0106, CmdResultsGrid = 0x0107,
-            CmdGoToDefinition = 0x0108, CmdRenameAlias = 0x0109, CmdHelp = 0x010A, CmdMultiCursor = 0x0110;
+            CmdGoToDefinition = 0x0108, CmdRenameAlias = 0x0109, CmdHelp = 0x010A, CmdCheckUpdates = 0x010B, CmdUpdateAvailable = 0x010C, CmdMultiCursor = 0x0110;
 
         private GridMonitor _gridMonitor;
+        private UpdateNotifier _updates;
 
         protected override async Task InitializeAsync(CancellationToken cancellationToken, IProgress<ServiceProgressData> progress)
         {
@@ -56,6 +57,16 @@ namespace SlateGate.Ssms
                     Add(mcs, CmdGoToDefinition, EditorCommands.GoToDefinition);
                     Add(mcs, CmdRenameAlias, EditorCommands.RenameAlias);
                     Add(mcs, CmdHelp, HelpWindow.Open);
+                    _updates = new UpdateNotifier(this);
+                    Add(mcs, CmdCheckUpdates, _updates.CheckNow);
+                    var available = Add(mcs, CmdUpdateAvailable, _updates.OpenPage);
+                    available.Visible = false;
+                    available.BeforeQueryStatus += (s, e) =>
+                    {
+                        string text = _updates.MenuText;
+                        available.Visible = text != null;
+                        if (text != null) available.Text = text;
+                    };
                     // Same order as in the .vsct file.
                     var cursors = new Action<IWpfTextView>[]
                     {
@@ -71,6 +82,7 @@ namespace SlateGate.Ssms
                 GridMonitor.GridSeen += HookGridMenu;
                 _gridMonitor = new GridMonitor();
                 _gridMonitor.Start();
+                if (_updates != null) _ = JoinableTaskFactory.RunAsync(() => _updates.RunAsync(DisposalToken));
                 Log.Info("SlateGate ready");
             }
             catch (Exception ex)
@@ -85,9 +97,9 @@ namespace SlateGate.Ssms
             base.Dispose(disposing);
         }
 
-        private static void Add(OleMenuCommandService mcs, int id, Action action)
+        private static OleMenuCommand Add(OleMenuCommandService mcs, int id, Action action)
         {
-            mcs.AddCommand(new OleMenuCommand((s, e) =>
+            var command = new OleMenuCommand((s, e) =>
             {
                 try { action(); }
                 catch (Exception ex)
@@ -95,7 +107,9 @@ namespace SlateGate.Ssms
                     Log.Error("Command 0x" + id.ToString("x") + " failed", ex);
                     System.Windows.MessageBox.Show("SlateGate hit an error: " + ex.Message + "\r\n\r\nDetails are in the log (SlateGate > Open Log Folder).", "SlateGate");
                 }
-            }, new CommandID(CommandSet, id)));
+            }, new CommandID(CommandSet, id));
+            mcs.AddCommand(command);
+            return command;
         }
 
         private static void FormatSql()

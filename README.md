@@ -111,7 +111,7 @@ Cursor on `*` → `Ctrl+B, Ctrl+W` turns it into an explicit column list.
 <td valign="top">
 
 ### 🔒 Local-only
-No telemetry, no cloud calls. SlateGate only talks to the SQL Server you're already connected to.
+No telemetry. Your SQL and data only go to the SQL Server you're already connected to. A daily check for new versions can be turned off.
 
 </td>
 </tr>
@@ -144,7 +144,9 @@ No telemetry, no cloud calls. SlateGate only talks to the SQL Server you're alre
 > The installer isn't code-signed yet, so Windows SmartScreen may show *"Windows protected your PC"*.
 > Click **More info → Run anyway**.
 
-**Upgrade:** run a newer `SlateGate-Setup.exe` (the button says **Update**).
+**New versions:** SlateGate shows a bar at the top of SSMS and an entry in its menu when one is available. **Extensions › SlateGate › Check for Updates** asks right away.
+
+**Upgrade:** close SSMS and run a newer `SlateGate-Setup.exe` (the button says **Update**).
 **Uninstall:** run the setup again and click **Uninstall**.
 
 ### Option 2 — Silent / IT deployment
@@ -297,6 +299,7 @@ window — it works on the rows already returned and **never re-runs the query**
 | `settings.json` | `%APPDATA%\SlateGate` | Formatting style and behaviour |
 | `snippets.json` | `%APPDATA%\SlateGate` | Your snippets |
 | `usage.json` | `%APPDATA%\SlateGate` | How often you pick each suggestion (names only, never data) |
+| `update.json` | `%LOCALAPPDATA%\SlateGate` | Latest version found, and the version you skipped |
 | `slategate-yyyyMMdd.log` | `%LOCALAPPDATA%\SlateGate\logs` | Diagnostic logs |
 
 > [!TIP]
@@ -322,7 +325,10 @@ window — it works on the rows already returned and **never re-runs the query**
 
 ## 🔒 Privacy & security
 
-- **No telemetry, no network calls** other than to the SQL Server of the active query window.
+- **No telemetry.** Your SQL, server names and data only go to the SQL Server of the active query window.
+- **One other network call:** at most once a day SlateGate asks GitHub for its latest version number (every few hours while
+  GitHub can't be reached). The request contains nothing about you or your work; like any website, GitHub sees your IP address.
+  Turn it off in **Options › Other**, or set `"checkForUpdates": false` in `settings.json`.
 - Schema is read with the **same login** as the active query window — SlateGate never stores credentials.
 - The source of views, procedures and functions is read to learn which joins they use. It is analysed on your PC and not stored.
 - **Table rows are never read**, unless you turn on *Suggest values from small lookup tables* (off by default, up to 50 rows per table, kept in memory).
@@ -416,6 +422,8 @@ flowchart LR
 
 - **Version tags** (`vMAJOR.MINOR.PATCH`) build and publish a release with the setup exe and VSIX attached.
   The version comes from the tag. Always go higher than the last release so the installer offers **Update**.
+- **Users are notified** by SlateGate within a day, once the release is published on `Archis03007/SlateGate` and marked *Latest*.
+  Tags or releases in a fork notify nobody.
 - **Pushes to `main` and pull requests** are built (to catch compile errors) but never released.
   Pushes to `main` that only touch Markdown files, `LICENSE` or `.gitignore` are skipped.
 - You can also trigger a test build manually from **Actions › Build & Release › Run workflow**.

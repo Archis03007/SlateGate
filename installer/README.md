@@ -10,7 +10,7 @@ smart suggestions, live warnings, snippets, one-click formatting and results gri
 3. Start SSMS. The menu is under **Extensions > SlateGate**.
 4. Press `Ctrl+B, Ctrl+H` for a searchable list of all features and shortcuts.
 
-To upgrade, run a newer `SlateGate-Setup.exe` (the button says **Update**). To remove, run it and click **Uninstall**.
+SlateGate tells you in SSMS when a new version is available. To upgrade, close SSMS and run a newer `SlateGate-Setup.exe` (the button says **Update**). To remove, run it and click **Uninstall**.
 
 Because the exe is not code-signed, Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**.
 
